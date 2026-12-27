@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Inventory with a details drawer</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #101725; color: #e7ecf5; font: 16px/24px Arial, sans-serif }
+  button { border: 0; padding: 8px 14px; background: #ecb65c; font: inherit }
+  .bar { padding: 12px 24px; background: #1b2538 }
+  .shell { position: relative; overflow: hidden; margin: 24px; height: 420px; background: #263750 }
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px }
+  .tiles button { width: 96px; height: 96px; background: #54bdab }
+  .tiles .violet { background: #7d9cee }
+  .details { position: absolute; top: 0; right: 0; width: 300px; height: 100%; padding: 16px; background: #33476a }
+  .strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 24px }
+  .strip i { flex: 0 0 180px; height: 24px; background: #3d5277 }
+  [hidden] { display: none !important }
+  /* The mistake: between two breakpoints the drawer is pushed past the edge of its shell. */
+  @media (min-width: 743px) and (max-width: 749px) { .details { right: -90px } }
+</style>
+<div class="bar"><button data-test="open-inventory">Inventory</button></div>
+<div class="strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<section class="shell" data-test="inventory" hidden>
+  <div class="tiles"><button data-test="tile-green"></button><button class="violet" data-test="tile-violet"></button><button></button></div>
+  <aside class="details" data-test="details" hidden>Violet crystal<p>Stack of 12</p></aside>
+</section>
+<script>
+  const q = (name) => document.querySelector(`[data-test=${name}]`);
+  q("open-inventory").onclick = () => { q("inventory").hidden = false };
+  q("tile-violet").onclick = () => { q("details").hidden = false };
+</script>

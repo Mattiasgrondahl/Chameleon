@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "name": "wider",
+  "targetKey": "inventory-small",
+  "task": "preview",
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "width": 800,
+      "height": 800
+    },
+    {
+      "width": 390,
+      "height": 800
+    }
+  ],
+  "states": [
+    "selected"
+  ],
+  "scenarios": [
+    "long-label"
+  ],
+  "use": [
+    "raise-limit",
+    "fixed-width",
+    "raise-limit-and-shorten"
+  ],
+  "requiredChecks": [
+    "search-visible"
+  ],
+  "budget": "standard"
+}

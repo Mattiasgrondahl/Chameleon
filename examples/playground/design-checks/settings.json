@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "component": "settings",
+  "url": "settings.html",
+  "target": "#settings",
+  "viewport": { "width": 1280, "height": 800 },
+  "play": {
+    "states": { "message": [{ "op": "click", "target": "#test" }] },
+    "see": { "save-visible": "#save" },
+    "text": ["#settings .label", "#notice"]
+  }
+}

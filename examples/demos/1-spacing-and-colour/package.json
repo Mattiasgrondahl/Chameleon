@@ -1,0 +1,8 @@
+{
+  "name": "design-inspector-demo-1-spacing-and-colour",
+  "private": true,
+  "description": "Planted mistakes: card padding 24px -> 12px, button blue -> red",
+  "scripts": {
+    "dev": "npx --yes serve@14.2.4 -l 5301 ."
+  }
+}

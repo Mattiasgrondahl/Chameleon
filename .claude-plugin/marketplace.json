@@ -1,0 +1,21 @@
+{
+  "name": "design-inspector-marketplace",
+  "owner": {
+    "name": "Design Inspector contributors"
+  },
+  "description": "Design-to-code tools: compare a design image with a running web page and fix the differences.",
+  "plugins": [
+    {
+      "name": "design-inspector",
+      "source": "./",
+      "description": "Compare a design image (Figma export, mockup) with your running page, get suggested fixes, and verify them with a guarded loop. Runs locally.",
+      "keywords": [
+        "design-to-code",
+        "figma",
+        "mockup",
+        "screenshot-diff",
+        "css"
+      ]
+    }
+  ]
+}

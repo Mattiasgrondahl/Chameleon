@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "component": "inventory",
+  "url": "inventory.html",
+  "target": "#inventory",
+  "viewport": { "width": 1280, "height": 800 },
+  "widths": [800],
+  "keep": ["#hud", "#shop"],
+  "checks": [
+    {
+      "id": "search-works",
+      "steps": [
+        { "op": "type", "target": "#search", "text": "coral" },
+        { "op": "expect", "target": "#grid .item", "is": "count", "value": 1 },
+        { "op": "expect", "target": "#count", "is": "text", "value": "1 item" }
+      ]
+    }
+  ],
+  "play": {
+    "states": { "selected": [{ "op": "click", "target": "#item-moon-kite" }] },
+    "see": { "search-visible": "#search" },
+    "text": ["#grid .name"],
+    "list": { "item": "#grid .item", "most": 40 },
+    "images": "#grid img",
+    "rtl": true,
+    "loading": { "target": "#inventory", "attribute": "data-state", "value": "loading" },
+    "timing": { "select-item": { "trigger": { "op": "click", "target": "#item-moon-kite" }, "ready": "#details" } }
+  }
+}

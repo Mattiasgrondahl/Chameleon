@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; background: #0c1017; color: #f2f5fa; font: 17px/1.4 "Segoe UI", system-ui, sans-serif }
+  .hud { position: fixed; top: 0; left: 0; right: 0; height: 56px; display: flex; gap: 28px; align-items: center; padding: 0 28px; background: #0a0d13; border-bottom: 1px solid #333c4b }
+  .hearts { color: #ff7c8a; letter-spacing: 3px }
+  main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; align-items: start; max-width: 1180px; margin: 0 auto; padding: 88px 28px 28px }
+  .panel { padding: 24px; border: 3px solid #F0A05A; border-radius: 12px; background-color: #40243C }
+  h2 { margin: 0 0 16px; font-size: 24px; line-height: 1.2 }
+  .items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+  .item { display: grid; justify-items: center; gap: 10px; padding: 18px 8px 14px; border: 2px solid transparent; border-radius: 8px; background: #0e1219; color: #f2f5fa }
+  .item svg { width: 72px; height: 72px }
+  .item { cursor: pointer; font: inherit }
+  .item[aria-pressed="true"] { border-color: #ffd166 }
+  :focus-visible { outline: 3px solid #ffffff; outline-offset: 3px }
+  .detail { margin: 18px 0 0 }
+  #shop { border-color: #58627a; border-radius: 4px; background-color: #1b202b }
+  #shop ul { margin: 0; padding: 0; list-style: none }
+  #shop li { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #39435a }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr) } #shop { order: 2 } .item svg { width: 56px; height: 56px } }
+</style>
+<body>
+<header class="hud" id="hud"><b>Level 9</b><span>310 gold</span></header>
+<main>
+  <section class="panel" id="inventory" aria-label="Inventory">
+    <h2>Inventory</h2>
+    <div class="items">
+      <button type="button" aria-pressed="false" class="item" id="item-moon-kite" data-name="Moon Kite"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 54 30 32 58 10 30Z" fill="#c9d6ff"/><path d="M38 20a12 12 0 1 0 6 20 14 14 0 0 1-6-20Z" fill="#5468c8"/></svg><span>Moon Kite</span></button>
+      <button type="button" aria-pressed="false" class="item" id="item-coral-key" data-name="Coral Key"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="21" cy="21" r="14" fill="#ff8f77"/><circle cx="21" cy="21" r="5.5" fill="#7a2f2a"/><path d="M30 28 54 52 48 58 43 53 39 57 34 52 38 48 25 34Z" fill="#ff8f77"/></svg><span>Coral Key</span></button>
+      <button type="button" aria-pressed="false" class="item" id="item-sun-bell" data-name="Sun Bell"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c13 0 17 12 17 24v12l7 8H8l7-8V30C15 18 19 6 32 6Z" fill="#ffc94d"/><circle cx="32" cy="54" r="6" fill="#d98a12"/></svg><span>Sun Bell</span></button>
+      <button type="button" aria-pressed="false" class="item" id="item-moss-ring" data-name="Moss Ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="38" r="20" fill="none" stroke="#7fc36a" stroke-width="9"/><path d="M32 4 43 15 32 26 21 15Z" fill="#c8f0a8"/></svg><span>Moss Ring</span></button>
+      <button type="button" aria-pressed="false" class="item" id="item-copper-star" data-name="Copper Star"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="m32 4 8 19 20 2-15 13 5 20-18-11-18 11 5-20L4 25l20-2Z" fill="#dd8a54"/></svg><span>Copper Star</span></button>
+      <button type="button" aria-pressed="false" class="item" id="item-glass-feather" data-name="Glass Feather"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M52 6C28 8 12 24 12 46l-4 12h6l4-9c22 0 34-18 34-43Z" fill="#9fe6ea"/><path d="M18 48 42 18" stroke="#3b8a96" stroke-width="3"/></svg><span>Glass Feather</span></button>
+    </div>
+  <p class="detail">Selected: <strong id="picked">nothing yet</strong></p>
+  </section>
+  <section class="panel" id="shop" aria-label="Shop">
+    <h2>Shop</h2>
+    <ul><li>Rope <b>20</b></li><li>Lantern <b>45</b></li><li>Map <b>90</b></li></ul>
+  </section>
+</main>
+<script>
+  const items = [...document.querySelectorAll('.item')];
+  const pick = (item) => {
+    for (const i of items) i.setAttribute('aria-pressed', String(i === item));
+    document.getElementById('picked').textContent = item.dataset.name;
+  };
+  for (const item of items) item.addEventListener('click', () => pick(item));
+</script>
+</body>
+</html>

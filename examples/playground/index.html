@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline' file:; frame-src 'self' file:; img-src 'self' file:">
+<title>Design Inspector playground</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #17202e; --quiet: #55617a; --soft: #eef1f5; --line: #c3ccd9; --act: #1f5fbf; --one: #8a5a00; --two: #b42318; --three: #1a7f4b }
+  @media (prefers-color-scheme: dark) { :root { --bg: #12161d; --fg: #e6ebf2; --quiet: #a3afc2; --soft: #1d232d; --line: #3d4859; --act: #8db8ff; --one: #f0c060; --two: #ff8a7a; --three: #5fd39a } }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif }
+  main { max-width: 76rem; margin: 0 auto; padding: 1.5rem 1rem 4rem }
+  h1 { margin: 0 0 .4rem; font-size: 1.6rem; line-height: 1.25 }
+  h2 { margin: 0 0 .4rem; font-size: 1.05rem }
+  p { margin: 0 0 .6rem; max-width: 44rem; overflow-wrap: anywhere }
+  .quiet { color: var(--quiet); font-size: .9rem }
+  code { display: block; max-width: 44rem; margin-top: .4rem; padding: .5rem .7rem; color: var(--fg); overflow-wrap: anywhere; background: var(--soft); border-radius: .3rem; font-size: .9rem; user-select: all }
+  :focus-visible { outline: 3px solid var(--act); outline-offset: 2px }
+
+  .bench { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 1.5rem; margin: 1.25rem 0 }
+  form { display: grid; gap: .8rem; align-content: start }
+  form label { display: grid; gap: .15rem; font-size: .95rem }
+  form label.tick { display: flex; gap: .55rem; align-items: center }
+  .tick input { width: 1.15rem; height: 1.15rem; margin: 0 }
+  .size { display: flex; justify-content: space-between }
+  output { font-variant-numeric: tabular-nums; color: var(--quiet) }
+  input, select, button { font: inherit; accent-color: var(--act) }
+  input[type="range"] { width: 100%; margin: 0; min-height: 1.75rem }
+  select, button { min-height: 2.6rem; padding: .3rem .7rem; color: var(--fg); background: var(--bg); border: 1px solid var(--quiet); border-radius: .4rem }
+  select { width: 100% }
+  button { cursor: pointer }
+  input[type="color"] { width: 100%; height: 2.2rem; padding: .15rem; background: var(--bg); border: 1px solid var(--quiet); border-radius: .4rem }
+
+  #stage { position: relative; overflow: hidden; background: var(--soft); border: 1px solid var(--line); border-radius: .4rem }
+  #page { position: absolute; top: 0; left: 0; height: 800px; border: 0; transform-origin: 0 0; background: #101725 }
+  #scale { margin: .5rem 0 0 }
+
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 1.25rem 0 }
+  .three section { padding-top: .7rem; border-top: 4px solid var(--one) }
+  .three section:nth-child(2) { border-color: var(--two) }
+  .three section:nth-child(3) { border-color: var(--three) }
+  .three ul { margin: 0 0 .6rem; padding-left: 1.1rem }
+  .three li { margin: .3rem 0; overflow-wrap: anywhere }
+  hr { margin: 2.5rem 0 1.5rem; border: 0; border-top: 1px solid var(--line) }
+  .shots { display: flex; flex-wrap: wrap; gap: 1.5rem }
+  figure { margin: 0; max-width: 20rem }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line) }
+  figcaption { margin-top: .4rem; font-size: .9rem }
+  .designed { max-width: 22rem; margin-bottom: .8rem }
+  @media (max-width: 60rem) { .bench { grid-template-columns: minmax(0, 1fr) } .view { order: -1 } }
+  @media (max-width: 48rem) { .three { grid-template-columns: minmax(0, 1fr) } }
+</style>
+<main>
+  <h1>Break this page and see what is found</h1>
+  <p>Change the sample inventory below. Then compare what was changed with what Design Inspector found on its own.</p>
+  <noscript><p>This page needs JavaScript. In a terminal, the same is shown by: design-inspector demo</p></noscript>
+
+  <div class="bench">
+    <form id="controls">
+      <label>Changes that are already checked<select id="ready"></select></label>
+      <label for="cap"><span class="size">Width limit of the inventory <output for="cap"></output></span><input type="range" id="cap" min="300" max="1400" step="20"></label>
+      <label for="pad"><span class="size">Space inside its edge <output for="pad"></output></span><input type="range" id="pad" min="0" max="64" step="4"></label>
+      <label for="gap"><span class="size">Gap between items <output for="gap"></output></span><input type="range" id="gap" min="0" max="48" step="4"></label>
+      <label for="line"><span class="size">Border colour <output for="line"></output></span><input type="color" id="line"></label>
+      <label>Window width<select id="at"><option value="1440">1440 px, large screen</option><option value="1280">1280 px, laptop</option><option value="1024">1024 px, small laptop</option><option value="800">800 px, tablet</option><option value="600">600 px, small tablet</option><option value="390">390 px, phone</option></select></label>
+      <label class="tick"><input type="checkbox" id="long">Long item names</label>
+      <label class="tick"><input type="checkbox" id="noart">Pictures missing</label>
+      <label class="tick"><input type="checkbox" id="odd">Wrong colour on the Moon Kite</label>
+      <button type="button" id="reset">Reset to the correct page</button>
+    </form>
+    <div class="view">
+      <figure class="designed"><img src="design.png" width="1280" height="800" alt="The inventory as designed, in a window of 1280 px."><figcaption>As designed, in a window of 1280 px. Below: the page with your changes.</figcaption></figure>
+      <div id="stage"><iframe id="page" title="Sample inventory with your changes"></iframe></div>
+      <p id="scale" class="quiet"></p>
+    </div>
+  </div>
+
+  <div class="three">
+    <section aria-labelledby="h1"><h2 id="h1">What was changed on purpose</h2><div id="purpose"></div></section>
+    <section aria-labelledby="h2" aria-live="polite"><h2 id="h2">What the engine found</h2><div id="found"></div></section>
+    <section aria-labelledby="h3"><h2 id="h3">After the correction</h2><div id="after"></div></section>
+  </div>
+  <p class="quiet" id="source"></p>
+  <p class="quiet">If the command design-inspector is not found, type node dist/cli.js in its place, in the folder of Design Inspector. In Claude Code, use /design-inspector:demo.</p>
+
+  <hr>
+  <h2>A second page, with another kind of mistake</h2>
+  <p>This one only shows in a narrow window, and only when the message is long.</p>
+  <div class="shots">
+    <figure><img src="settings-found.png" width="390" height="540" alt="Settings page in a narrow window. A long message covers the Save button, which the engine outlined in red."><figcaption>What the engine marked</figcaption></figure>
+    <figure><img src="settings-corrected.png" width="390" height="540" alt="The same page after the correction. The message is below the settings and Save can be seen."><figcaption>After the correction</figcaption></figure>
+  </div>
+  <div class="three" id="settings"></div>
+  <p class="quiet"><span id="when"></span> Check it now, on this computer:</p>
+  <code>design-inspector demo settings</code>
+</main>
+<script src="cases.js"></script>
+<script>
+  // This page only shows things. It changes the address of the sample in the frame, and looks up what the
+  // engine said about the same settings earlier. It cannot check anything, so it never says that it did.
+  const el = (id) => document.getElementById(id);
+  const RIGHT = { at: 1280, cap: 1120, pad: 20, gap: 12, line: "#3d5277", long: false, noart: false, odd: false };
+  const known = (window.playground || { cases: {} }).cases;
+
+  const now = () => Object.fromEntries(Object.entries(RIGHT).map(([k, v]) => [k, typeof v === "boolean" ? el(k).checked : typeof v === "number" ? Number(el(k).value) : el(k).value]));
+  const set = (s) => { for (const [k, v] of Object.entries({ ...RIGHT, ...s })) { if (typeof v === "boolean") el(k).checked = v; else el(k).value = v; } };
+  // The same name as in the terminal: design-inspector demo <name>
+  const nameOf = (s) => [...["at", "cap", "pad", "gap"].filter((k) => s[k] !== RIGHT[k]).map((k) => k + "-" + s[k]), s.line !== RIGHT.line && "line-" + s.line.slice(1), s.long && "long", s.noart && "no-art", s.odd && "odd"].filter(Boolean).join("-") || "clean";
+  const settingsOf = (name) => {
+    const s = {}, w = name === "clean" ? [] : name.split("-");
+    while (w.length) { const k = w.shift(); if (k === "no") { w.shift(); s.noart = true; } else if (k === "line") s.line = "#" + w.shift(); else if (k === "long" || k === "odd") s[k] = true; else s[k] = Number(w.shift()); }
+    return s;
+  };
+
+  const node = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+  const listOf = (lines) => { const ul = document.createElement("ul"); ul.append(...lines.map((l) => node("li", l))); return ul; };
+
+  let shown;
+  function draw() {
+    const s = now();
+    const q = new URLSearchParams();
+    for (const k of ["cap", "pad", "gap"]) if (s[k] !== RIGHT[k]) q.set(k, s[k]);
+    if (s.line !== RIGHT.line) q.set("line", s.line.slice(1));
+    if (s.long) q.set("long", "1");
+    if (s.noart) q.set("art", "none");
+    if (s.odd) q.set("odd", "Moon Kite");
+    const address = "inventory.html" + (String(q) ? "?" + q : "");
+    if (address !== shown) el("page").src = shown = address;
+    const share = Math.min(1, el("stage").clientWidth / s.at);
+    el("page").style.width = s.at + "px";
+    el("page").style.transform = `scale(${share})`;
+    el("stage").style.height = Math.round(800 * share) + "px";
+    el("scale").textContent = `A window of ${s.at} by 800 px${share < 1 ? `, shown at ${Math.round(share * 100)}% of its size` : ""}. This picture follows the controls at once. It is a preview, not a check.`;
+    for (const o of document.querySelectorAll("output")) { const k = o.htmlFor[0]; o.textContent = typeof s[k] === "number" ? s[k] + " px" : s[k]; }
+
+    const said = [
+      s.cap !== RIGHT.cap && `The inventory grows to ${s.cap} px at most, not to ${RIGHT.cap} px.`,
+      s.pad !== RIGHT.pad && `The space inside its edge is ${s.pad} px, not ${RIGHT.pad} px.`,
+      s.gap !== RIGHT.gap && `The gap between the items is ${s.gap} px, not ${RIGHT.gap} px.`,
+      s.line !== RIGHT.line && `Its border is ${s.line}, not ${RIGHT.line}.`,
+      s.long && "Every item has a long name.",
+      s.noart && "The pictures of the items are missing.",
+      s.odd && "The picture of the Moon Kite is white, not blue.",
+    ].filter(Boolean);
+    el("purpose").replaceChildren(said.length ? listOf(said) : node("p", "Nothing. This is the correct page."));
+
+    const name = nameOf(s);
+    const r = Object.hasOwn(known, name) ? known[name] : undefined;
+    el("ready").value = r ? name : "";
+    const command = node("code", "design-inspector demo " + name);
+    if (r) {
+      el("found").replaceChildren(
+        r.found.length ? listOf(r.found) : node("p", said.length ? "No difference. The change does not show in a window of this width." : "No difference."),
+        ...(r.more ? [node("p", `And ${r.more} more like these.`)] : []),
+        ...(r.smaller ? [node("p", `And ${r.smaller} smaller differences, often only side effects.`)] : []));
+      el("after").replaceChildren(node("p", r.after));
+      el("source").replaceChildren(`Computed earlier with version ${window.playground.version}, by the real engine. It was given a picture of the correct page and the changed page, but not what was changed. Check it now, on this computer:`, command);
+    } else {
+      el("found").replaceChildren(node("p", "Not known. These settings were not checked beforehand."));
+      el("after").replaceChildren(node("p", "Not known. There has to be a finding first."));
+      el("source").replaceChildren("This page cannot check anything by itself. To check these settings now, run this in a terminal:", command);
+    }
+  }
+
+  el("ready").append(new Option("Your own settings", ""), ...Object.entries(known).map(([name, c]) => new Option(c.title, name)));
+  el("ready").addEventListener("change", () => { if (el("ready").value) set(settingsOf(el("ready").value)); draw(); });
+  el("controls").addEventListener("input", (e) => { if (e.target !== el("ready")) draw(); });
+  el("controls").addEventListener("submit", (e) => e.preventDefault());
+  el("reset").addEventListener("click", () => { set({}); draw(); });
+  addEventListener("resize", draw);
+  set(settingsOf("cap-960"));
+  draw();
+
+  if (window.playground) el("when").textContent = `Computed earlier with version ${window.playground.version}, by the real engine.`;
+  const titles = ["What was changed on purpose", "What the engine found", "After the correction"];
+  el("settings").append(...((window.playground || {}).settings || []).map((text, i) => { const s = document.createElement("section"); s.append(node("h2", titles[i]), node("p", text)); return s; }));
+</script>
+</html>

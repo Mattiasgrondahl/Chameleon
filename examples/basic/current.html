@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Implementation card (deliberate mistakes)</title>
+<style>
+  body { margin: 0; background: #f5f7fa; font-family: Arial, Helvetica, sans-serif; }
+  /* Mistakes vs reference: padding 12px not 24px, radius 0 not 12px, button red not blue. */
+  .card {
+    position: absolute; left: 40px; top: 40px; width: 320px;
+    box-sizing: border-box; padding: 12px; background: #ffffff;
+    border-radius: 0; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  }
+  h1 { margin: 0 0 8px; font-size: 22px; color: #111827; }
+  p { margin: 0 0 20px; font-size: 14px; line-height: 20px; color: #4b5563; }
+  button {
+    border: 0; padding: 10px 18px; font-size: 14px; color: #ffffff;
+    background: #dc2626; border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Pro plan</h1>
+    <p>Unlimited projects, priority support and weekly backups.</p>
+    <button>Choose plan</button>
+  </div>
+</body>
+</html>

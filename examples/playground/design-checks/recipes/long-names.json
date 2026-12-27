@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "long-names",
+  "targetKey": "inventory",
+  "task": "chaos",
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "width": 390,
+      "height": 800
+    }
+  ],
+  "states": [
+    "selected"
+  ],
+  "scenarios": [
+    "long-label",
+    "unbroken-label",
+    "many-items"
+  ],
+  "budget": "standard"
+}

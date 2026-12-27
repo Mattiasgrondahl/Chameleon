@@ -1,0 +1,38 @@
+{
+  "name": "design-inspector",
+  "displayName": "Design Inspector",
+  "version": "0.2.0",
+  "description": "Design-to-code checker: compare a design image (Figma export, mockup, screenshot) with your running page and get element-level suggested fixes (some values exact, many rough guesses) for spacing, colour, type, radius and position, then verify each fix. Runs locally, no account.",
+  "author": {
+    "name": "Design Inspector contributors"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/Mattiasgrondahl/Chameleon",
+  "homepage": "https://github.com/Mattiasgrondahl/Chameleon#readme",
+  "keywords": [
+    "design-to-code",
+    "figma",
+    "mockup",
+    "screenshot-diff",
+    "visual-regression",
+    "css",
+    "ui",
+    "playwright",
+    "frontend"
+  ],
+  "network": {
+    "hosts": ["localhost", "127.0.0.1", "[::1]"]
+  },
+  "mcpServers": {
+    "design-inspector": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/dist/cli.js",
+        "mcp"
+      ],
+      "env": {
+        "DESIGN_INSPECTOR_BASE_DIR": "${CLAUDE_PROJECT_DIR}"
+      }
+    }
+  }
+}

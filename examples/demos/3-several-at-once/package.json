@@ -1,0 +1,8 @@
+{
+  "name": "design-inspector-demo-3-several-at-once",
+  "private": true,
+  "description": "Planted mistakes: cards left-aligned instead of centred, gap 24px -> 8px, headings 22px -> 16px",
+  "scripts": {
+    "dev": "npx --yes serve@14.2.4 -l 5303 ."
+  }
+}

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory (Design Inspector playground)</title>
+<style>
+  :root { --cap: 1120px; --pad: 20px; --gap: 12px; --line: #3d5277 }
+  * { box-sizing: border-box }
+  body { margin: 0; padding-bottom: 80px; background: #101725; color: #e7ecf5; font: 15px/20px "Segoe UI", system-ui, sans-serif }
+  button, input { font: inherit; color: inherit }
+  h1, h2, p { margin: 0 }
+  h1, h2 { font-size: 18px; line-height: 24px; font-weight: 600 }
+
+  #inventory {
+    width: calc(100% - 48px); max-width: var(--cap); margin: 24px auto 0; padding: var(--pad);
+    overflow: hidden; background: #1f2b42; border: 1px solid var(--line); border-radius: 12px;
+  }
+  .head { display: flex; align-items: baseline; justify-content: space-between }
+  #count { color: #a9b6cf }
+  .bar { display: flex; align-items: center; gap: 12px; margin-top: 12px }
+  #chosen {
+    flex: 0 0 auto; padding: 8px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    background: #2c3d5e; border-radius: 8px;
+  }
+  #search { flex: 0 1 150px; width: 150px; min-width: 100px; height: 36px; margin-inline-start: auto; padding: 0 12px; background: #101725; border: 1px solid #5a7099; border-radius: 8px }
+  #search:focus-visible, .item:focus-visible, #equip:focus-visible { outline: 3px solid #ffd479; outline-offset: 1px }
+
+  .body { display: flex; align-items: flex-start; gap: 16px; margin-top: 16px }
+  #grid { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap) }
+  .item { display: block; height: 112px; padding: 12px; text-align: start; background: #2c3d5e; border: 2px solid transparent; border-radius: 10px; cursor: pointer }
+  .item[aria-pressed="true"] { border-color: #ffd479 }
+  .item img { display: block; width: 40px; height: 40px }
+  .name { display: block; margin-top: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .empty { display: none; padding: 32px 0; color: #a9b6cf }
+  #grid:not(:has(.item:not([hidden]))) { display: none }
+  #grid:not(:has(.item:not([hidden]))) + .empty { display: block; flex: 1 }
+
+  #details { flex: 0 0 260px; padding: 16px; background: #162036; border-radius: 10px }
+  #picked { overflow-wrap: anywhere }
+  #details p { margin: 8px 0 16px; color: #a9b6cf }
+  #equip { padding: 8px 16px; color: #101725; background: #ffd479; border: 0; border-radius: 8px; cursor: pointer }
+  [hidden] { display: none !important }
+
+  #inventory[data-state="loading"] .item * { visibility: hidden }
+  #inventory[data-state="loading"] #count { visibility: hidden }
+
+  #shop { display: flex; flex-wrap: wrap; gap: 12px; width: calc(100% - 48px); max-width: 1120px; margin: 16px auto 0; padding: 16px 20px; background: #3a2b4d; border-radius: 12px }
+  #shop b { flex: 1 0 100% }
+  #shop span { padding: 6px 12px; background: #533c70; border-radius: 8px }
+  #hud { position: fixed; inset-inline-end: 16px; bottom: 16px; display: flex; gap: 8px; padding: 8px 12px; background: #0a0f1a; border-radius: 10px }
+  #hud i { width: 48px; height: 12px; background: #e2606a; border-radius: 6px }
+  #hud i + i { background: #54bdab }
+
+  @media (max-width: 700px) {
+    #grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .body { flex-direction: column; align-items: stretch }
+    #details { flex-basis: auto }
+  }
+</style>
+<main id="inventory">
+  <div class="head"><h1>Inventory</h1><span id="count">8 items</span></div>
+  <div class="bar"><span id="chosen">None chosen</span><input id="search" type="search" placeholder="Search" aria-label="Search the inventory"></div>
+  <div class="body">
+    <div id="grid"></div>
+    <p class="empty">Nothing here yet.</p>
+    <aside id="details" hidden><h2 id="picked"></h2><p>A keepsake from the lake shore.</p><button id="equip">Equip</button></aside>
+  </div>
+</main>
+<section id="shop"><b>Shop</b><span>Rope 12</span><span>Lamp 30</span><span>Map 45</span></section>
+<aside id="hud" aria-label="Health and energy"><i></i><i></i></aside>
+<script>
+  // Everything here is made up. The controls of the playground arrive in the address, so this file stays as it is.
+  const ask = new URLSearchParams(location.search);
+  const px = (name, css) => { const n = Number(ask.get(name)); if (ask.has(name) && n >= 0 && n <= 2000) document.documentElement.style.setProperty(css, n + "px"); };
+  px("cap", "--cap"); px("pad", "--pad"); px("gap", "--gap");
+  if (/^[0-9a-f]{6}$/i.test(ask.get("line") || "")) document.documentElement.style.setProperty("--line", "#" + ask.get("line"));
+
+  const things = [["Coral Key", "e2606a"], ["Moon Kite", "7d9cee"], ["Fern Cloak", "54bdab"], ["Tin Compass", "ecb65c"], ["Salt Lantern", "d98cd0"], ["Reed Flute", "9ccf6a"], ["Glass Oar", "6fc3e0"], ["Clay Whistle", "c98b63"]];
+  const grid = document.getElementById("grid");
+  const el = (id) => document.getElementById(id);
+  for (const [name, colour] of things) {
+    const b = document.createElement("button");
+    b.className = "item";
+    b.id = "item-" + name.toLowerCase().replace(" ", "-");
+    b.setAttribute("aria-pressed", "false");
+    const art = document.createElement("img");
+    art.alt = "";
+    if (ask.get("art") !== "none") art.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#101725"/><circle cx="20" cy="20" r="11" fill="#${name === ask.get("odd") ? "ffffff" : colour}"/></svg>`);
+    const label = document.createElement("span");
+    label.className = "name";
+    label.textContent = name + (ask.get("long") === "1" ? " of the Forgotten Lighthouse Keeper's Winter Collection" : "");
+    b.append(art, label);
+    grid.append(b);
+  }
+  const items = () => [...grid.querySelectorAll(".item")];
+  // A switch for the timing example: the same result, with needless work before it.
+  const dawdle = () => { for (let i = 0; i < 260; i++) { el("shop").style.paddingTop = 16 + (i % 2) + "px"; void el("shop").offsetHeight; const until = performance.now() + 1; while (performance.now() < until); } el("shop").style.paddingTop = ""; };
+  grid.addEventListener("click", (e) => {
+    const b = e.target.closest(".item");
+    if (!b) return;
+    if (ask.get("slow") === "1") dawdle();
+    for (const i of items()) i.setAttribute("aria-pressed", String(i === b));
+    el("picked").textContent = el("chosen").textContent = b.querySelector(".name").textContent;
+    el("details").hidden = false;
+  });
+  el("search").addEventListener("input", () => {
+    const q = el("search").value.trim().toLowerCase();
+    let n = 0;
+    for (const i of items()) { i.hidden = !i.querySelector(".name").textContent.toLowerCase().includes(q); if (!i.hidden) n++; }
+    el("count").textContent = n + (n === 1 ? " item" : " items");
+  });
+</script>
+</html>

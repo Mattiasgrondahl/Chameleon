@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "component": "inventory",
+  "url": "index.html",
+  "target": "#inventory",
+  "viewport": { "width": 1280, "height": 800 },
+  "widths": [800],
+  "state": "inventory-open",
+  "keep": ["#hud", "#shop"],
+  "checks": [
+    {
+      "id": "search",
+      "steps": [
+        { "op": "type", "target": "#search", "text": "coral" },
+        { "op": "expect", "target": "#inventory .item", "is": "count", "value": 1 },
+        { "op": "expect", "target": "#count", "is": "text", "value": "1 of 6" },
+        { "op": "click", "target": "#item-coral-key" },
+        { "op": "expect", "target": "#picked", "is": "text", "value": "Coral Key" },
+        { "op": "type", "target": "#search", "text": "" },
+        { "op": "expect", "target": "#inventory .item", "is": "count", "value": 6 }
+      ]
+    },
+    {
+      "id": "keyboard",
+      "steps": [
+        { "op": "focus", "target": "#search" },
+        { "op": "key", "key": "Tab" },
+        { "op": "expect", "target": "#item-moon-kite", "is": "focused" },
+        { "op": "key", "key": "Tab" },
+        { "op": "key", "key": "Enter" },
+        { "op": "expect", "target": "#item-coral-key", "is": "state", "name": "aria-pressed", "value": "true" },
+        { "op": "expect", "target": "#picked", "is": "text", "value": "Coral Key" }
+      ]
+    }
+  ]
+}

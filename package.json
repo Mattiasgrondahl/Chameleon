@@ -1,0 +1,76 @@
+{
+  "name": "design-inspector",
+  "version": "0.2.0",
+  "description": "Design-to-code checker for coding agents: compare a design image or Figma export with your running page and get element-level suggested fixes (exact where read from the page, rough guesses where read off the image) for spacing, colour, type and position.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mattiasgrondahl/Chameleon.git"
+  },
+  "homepage": "https://github.com/Mattiasgrondahl/Chameleon#readme",
+  "bugs": {
+    "url": "https://github.com/Mattiasgrondahl/Chameleon/issues"
+  },
+  "author": "Design Inspector contributors",
+  "bin": {
+    "design-inspector": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "skills",
+    "commands",
+    "examples",
+    ".claude-plugin",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md"
+  ],
+  "engines": {
+    "node": ">=20.10.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "node scripts/run-tests.mjs",
+    "example": "tsx scripts/run-example.ts",
+    "docs:commands": "tsx scripts/build-commands-doc.ts",
+    "example:playground": "tsx scripts/build-playground.ts",
+    "example:rewind": "tsx scripts/run-rewind.ts",
+    "example:scene": "tsx scripts/run-scene.ts",
+    "example:video": "tsx scripts/run-video.ts",
+    "example:parcel": "tsx scripts/run-parcel.ts",
+    "bench": "tsx bench/run.ts",
+    "bench:tokens": "tsx bench/tokens.ts"
+  },
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "design-to-code",
+    "figma",
+    "mockup",
+    "screenshot-diff",
+    "visual-regression",
+    "css",
+    "playwright",
+    "pixel-diff"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.66.0",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2"
+  }
+}

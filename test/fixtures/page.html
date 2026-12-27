@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture page</title>
+<script>
+  // ?v=<variant> applies one deliberate mistake; no variant is the reference.
+  document.documentElement.className = "v-" + (new URLSearchParams(location.search).get("v") || "ref");
+</script>
+<style>
+  body { margin: 0; background: #ffffff; font-family: Arial, Helvetica, sans-serif; }
+  header { height: 56px; background: #111827; color: #ffffff; display: flex; align-items: center; padding: 0 24px; }
+  header .logo { font-weight: 700; font-size: 18px; }
+  main { padding: 32px 24px; }
+  .panel { width: 360px; margin-left: 0; background: #eef2f7; border-radius: 8px; padding: 20px; }
+  h1 { margin: 0 0 12px; font-size: 22px; color: #111827; }
+  p { margin: 0 0 16px; font-size: 14px; line-height: 20px; color: #374151; }
+  .cta { display: inline-block; padding: 10px 16px; background: #16a34a; color: #fff; border-radius: 6px; font-size: 14px; }
+  .stamp { position: absolute; right: 24px; top: 80px; font-size: 12px; color: #6b7280; }
+
+  .v-font h1 { font-size: 28px; }
+  .v-textcolor p { color: #b91c1c; }
+  .v-move .panel { margin-left: 24px; }
+  .v-missing .cta { display: none; }
+  .v-dynamic .stamp::after { content: " (updated)"; }
+</style>
+</head>
+<body>
+  <header><span class="logo">Acme</span></header>
+  <span class="stamp">Updated today</span>
+  <main>
+    <section class="panel">
+      <h1>Billing</h1>
+      <p>Your next invoice is due on the first of the month.</p>
+      <span class="cta">Pay now</span>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Inventory</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #101725 }
+  .vault {
+    width: calc(100% - 48px);
+    max-width: 960px;
+    margin-inline: auto;
+    padding: 16px;
+    background: #263750;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px 16px }
+  .filters > i { flex: 0 0 240px; height: 32px; background: #ecb65c }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .grid > b { height: 72px; background: #54bdab }
+  .grid > b:nth-child(3) { background: #7d9cee }
+  .hud { width: 120px; height: 32px; background: #ef8282;
+         position: fixed; right: 12px; bottom: 12px }
+</style>
+<main class="vault">
+  <div class="filters"><i></i><i></i><i></i><i></i></div>
+  <div class="grid"><b></b><b></b><b></b><b></b></div>
+</main>
+<aside class="hud"></aside>

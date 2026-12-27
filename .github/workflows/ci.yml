@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        # 20.10.0 is the minimum in package.json engines; keep the two in sync.
+        node: ["20.10.0", 20, 22]
+        # Windows and macOS run only the newest Node to keep the matrix small.
+        exclude:
+          - { os: windows-latest, node: "20.10.0" }
+          - { os: windows-latest, node: 20 }
+          - { os: macos-latest, node: "20.10.0" }
+          - { os: macos-latest, node: 20 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --no-shell chromium
+      - run: npm run typecheck
+      # Build from an empty dist/ so files whose source was deleted do not survive.
+      - run: rm -rf dist && npm run build
+        shell: bash
+      - name: dist/ must match the source (the plugin runs it directly)
+        # Linux only: Windows line-ending conversion could show false diffs.
+        if: runner.os == 'Linux'
+        shell: bash
+        # git diff alone misses new untracked files and deleted ones; porcelain catches both.
+        run: |
+          if [ -n "$(git status --porcelain -- dist)" ]; then
+            git status -- dist
+            git diff -- dist
+            echo "dist/ is out of date: run npm run build and commit every change under dist/, new and deleted files included."
+            exit 1
+          fi
+      - name: the shipped CLI loads
+        run: node dist/cli.js --help
+      # The tests use import.meta.dirname and Dirent.parentPath, which 20.10.0 does not have.
+      # The shipped code does not, so the minimum version runs the setup check instead.
+      - name: the minimum Node can start the browser
+        if: matrix.node == '20.10.0'
+        run: node dist/cli.js doctor
+      - run: npm test
+        if: matrix.node != '20.10.0'

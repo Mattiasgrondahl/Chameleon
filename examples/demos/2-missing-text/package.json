@@ -1,0 +1,8 @@
+{
+  "name": "design-inspector-demo-2-missing-text",
+  "private": true,
+  "description": "Planted mistakes: first card's description paragraph removed, avatar 48px -> 32px",
+  "scripts": {
+    "dev": "npx --yes serve@14.2.4 -l 5302 ."
+  }
+}

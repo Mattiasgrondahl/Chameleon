@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings (Design Inspector playground)</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f6f3ec; color: #25323a; font: 16px/24px Georgia, serif }
+  h1, p { margin: 0 }
+  h1 { font-size: 22px; line-height: 28px }
+  .page { display: grid; grid-template-columns: 220px minmax(0, 1fr) }
+  nav { min-height: 560px; padding: 24px 16px; background: #dfe7dd }
+  nav a { display: block; padding: 6px 10px; border-radius: 6px }
+  nav a[aria-current] { background: #b9cdb6 }
+  #settings { position: relative; min-width: 0; padding: 20px 24px }
+  .tools { display: flex; justify-content: space-between; gap: 12px; max-width: 520px; margin-top: 24px }
+  .tools button { padding: 6px 16px; font: inherit; border: 1px solid #25323a; border-radius: 6px; background: #fff; cursor: pointer }
+  #save { color: #fff; background: #2d5a45 }
+  .row { display: flex; justify-content: space-between; gap: 16px; max-width: 520px; padding: 14px 0; border-bottom: 1px solid #cfc8b8 }
+  .row span { min-width: 0; overflow-wrap: anywhere }
+  .row i { flex: 0 0 44px; height: 24px; border-radius: 12px; background: #2d5a45 }
+  /* The mistake to find: the message lies over the page, and nothing makes room for a long one. */
+  #notice { position: absolute; top: 12px; inset-inline-end: 12px; width: 240px; padding: 10px 14px; color: #fff; background: #7a3b2e; border-radius: 8px; overflow-wrap: anywhere }
+  [hidden] { display: none !important }
+  @media (max-width: 720px) {
+    .page { display: block }
+    nav { min-height: 0; padding: 8px }
+    nav a { display: inline-block }
+  }
+</style>
+<div class="page">
+  <nav><a aria-current="page">General</a><a>Sound</a><a>Privacy</a></nav>
+  <main id="settings">
+    <h1>General</h1>
+    <div class="tools"><button id="test">Try it</button><button id="save">Save</button></div>
+    <div class="row"><span class="label">Show tips at the start</span><i></i></div>
+    <div class="row"><span class="label">Remember the last page</span><i></i></div>
+    <div class="row"><span class="label">Use large buttons</span><i></i></div>
+    <p id="notice" role="status" hidden>Sample saved</p>
+  </main>
+</div>
+<script>
+  document.getElementById("test").addEventListener("click", () => { document.getElementById("notice").hidden = false; });
+</script>
+</html>

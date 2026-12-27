@@ -1,0 +1,41 @@
+# An example to copy to .github/workflows/ and adapt. It has not been run on GitHub.
+# Needs in your project: a design image, a page that starts with `npm run preview`, and
+# design-inspector as a dev dependency. It is not on npm yet, so do not run `npm i design-inspector`.
+# Run `npm ci && npm run build && npm pack` in a copy of its repository, commit the .tgz file to your
+# project and install it: npm i -D ./design-inspector-<version>.tgz
+name: Design check
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --no-shell chromium
+      - run: npm run build
+      - name: Start the page
+        run: npm run preview -- --port 4173 &
+      - name: Compare with the design
+        # The page may still be starting: wait for it, at most a minute.
+        run: |
+          timeout 60 bash -c 'until curl -sf http://localhost:4173 > /dev/null; do sleep 1; done'
+          npx --no-install design-inspector inspect --reference designs/home.png --url http://localhost:4173 --reset --fail-on high --summary "$GITHUB_STEP_SUMMARY"
+      - name: Check protected parts
+        if: always()
+        run: npx --no-install design-inspector check lock designs/lock.json --strict --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: design-report
+          path: .design-inspector
+          include-hidden-files: true

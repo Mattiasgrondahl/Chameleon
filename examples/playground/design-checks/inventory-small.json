@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "component": "inventory-small",
+  "url": "inventory.html?cap=960",
+  "target": "#inventory",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "widths": [
+    800
+  ],
+  "keep": [
+    "#hud",
+    "#shop"
+  ],
+  "checks": [
+    {
+      "id": "search-works",
+      "steps": [
+        {
+          "op": "type",
+          "target": "#search",
+          "text": "coral"
+        },
+        {
+          "op": "expect",
+          "target": "#grid .item",
+          "is": "count",
+          "value": 1
+        },
+        {
+          "op": "expect",
+          "target": "#count",
+          "is": "text",
+          "value": "1 item"
+        }
+      ]
+    }
+  ],
+  "play": {
+    "states": {
+      "selected": [
+        {
+          "op": "click",
+          "target": "#item-moon-kite"
+        }
+      ]
+    },
+    "see": {
+      "search-visible": "#search"
+    },
+    "text": [
+      "#grid .name"
+    ],
+    "list": {
+      "item": "#grid .item",
+      "most": 40
+    },
+    "images": "#grid img",
+    "rtl": true,
+    "loading": {
+      "target": "#inventory",
+      "attribute": "data-state",
+      "value": "loading"
+    },
+    "changes": {
+      "raise-limit": [
+        {
+          "selector": "#inventory",
+          "property": "max-width",
+          "value": "1120px"
+        }
+      ],
+      "fixed-width": [
+        {
+          "selector": "#inventory",
+          "property": "max-width",
+          "value": "none"
+        },
+        {
+          "selector": "#inventory",
+          "property": "width",
+          "value": "1120px"
+        }
+      ],
+      "raise-limit-and-shorten": [
+        {
+          "selector": "#inventory",
+          "property": "max-width",
+          "value": "1120px"
+        },
+        {
+          "selector": "#chosen",
+          "property": "flex-shrink",
+          "value": "1"
+        },
+        {
+          "selector": "#chosen",
+          "property": "min-width",
+          "value": "0"
+        }
+      ]
+    },
+    "goal": {
+      "selector": "#inventory",
+      "what": "width",
+      "px": 1120
+    }
+  }
+}
