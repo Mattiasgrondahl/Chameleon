@@ -1,3 +1,5 @@
+<img src=".claude-plugin/icon.png" alt="A colourful chameleon on a branch" width="120">
+
 # Design Inspector
 
 Give your coding agent eyes. Design Inspector compares a reference design image with your running web page and tells the agent what is off, element by element (measured from the page where it can, a rough guess from the image where it cannot), then checks whether each fix helped.
