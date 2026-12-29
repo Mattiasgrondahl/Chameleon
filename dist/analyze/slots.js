@@ -75,8 +75,9 @@ function wrappedLabels(ctx, parent, items, boxes) {
             const dx = b.x - a.x + d, dy = b.y - a.y;
             // Fractional flex origins change text anti-aliasing. Compare the
             // glyph pattern, with a colour check in addition to correlation.
-            return (scoreAt(ctx.curL, ctx.refL, ctx.w, ctx.h, inner, dx, dy)?.score ?? 0) >= 0.82 &&
-                difference(ctx, inner, dx, dy) < 0.18;
+            // A long label differs in more of its edges, and its pattern then says more.
+            const score = scoreAt(ctx.curL, ctx.refL, ctx.w, ctx.h, inner, dx, dy)?.score ?? 0;
+            return score >= 0.82 && difference(ctx, inner, dx, dy) < (score >= 0.88 ? 0.21 : 0.18);
         });
     };
     const extra = now.length > ref.length;

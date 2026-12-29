@@ -49,6 +49,8 @@ function onlyCorners({ ref, cur, w }, box) {
     }
     return off > 0;
 }
+/** A match at another size that says something only when others of its rule agree. */
+const ALMOST = 0.7;
 /**
  * Steps 1, 1a and 1b: locate every textured element of the implementation in the reference.
  * Fills ctx.anchors (located elements) and ctx.unmatched (elements not found), and marks text
@@ -199,6 +201,8 @@ export function locateElements(ctx) {
     };
     /** How many elements of a rule matched at no other size: a list of paragraphs that all fail is not tried to its end. */
     const noScale = new Map();
+    /** Per rule, the size at which texts matched almost: letters drawn on whole pixels are no exact enlargement. */
+    const almost = new Map();
     for (const el of elements) {
         if (!el.isLeaf && !el.text)
             continue;
@@ -356,6 +360,8 @@ export function locateElements(ctx) {
                     scale: top.s,
                 };
             }
+            if (!best && top && top.m.score >= ALMOST && top.m.score >= Math.max(m?.score ?? 0, fine?.score ?? 0) + 0.2)
+                almost.set(ruleOf(el), [...(almost.get(ruleOf(el)) ?? []), top.s]);
             if (!best)
                 noScale.set(ruleOf(el), (noScale.get(ruleOf(el)) ?? 0) + 1);
             else
@@ -365,6 +371,36 @@ export function locateElements(ctx) {
             anchors.set(el.index, best);
         else
             unmatched.push({ el, box });
+    }
+    // Several texts of one rule that each almost match at the same other size have that size.
+    for (const [rule, sizes] of almost) {
+        const s = [...sizes].sort((a, b) => a - b)[Math.floor(sizes.length / 2)];
+        if (sizes.filter((v) => Math.abs(v - s) <= 0.02).length < 3)
+            continue;
+        unmatched = unmatched.filter(({ el, box }) => {
+            if (ruleOf(el) !== rule || searches >= MAX_SEARCHES || Date.now() > deadline)
+                return true;
+            searches++;
+            const own = textInkOf(ctx, el, box);
+            const t = own ?? inkBox(cur, w, box) ?? box;
+            const m = search(curL, refL, w, h, t, radius, s);
+            if (!m || m.score < ALMOST - 0.05)
+                return true;
+            anchors.set(el.index, { el, box, refBox: m.refBox, ink: own ? box : t, refInk: m.refBox, dx: m.refBox.x - t.x, dy: m.refBox.y - t.y, score: m.score, scale: s });
+            return false;
+        });
+    }
+    // A paragraph that starts at the same place did not move: the end of a line did, after another bold word or link.
+    for (const u of unmatched) {
+        const p = byIndex.get(u.el.parent);
+        const a = p && anchors.get(p.index);
+        if (!p || !a || !u.el.text || !p.text || a.scale !== 1 || a.dx === 0 || Math.abs(a.dy) > 1)
+            continue;
+        const [ic, ir] = [inkBox(cur, w, a.box), inkBox(ref, w, a.box)];
+        if (!ic || !ir || Math.abs(ic.x - ir.x) > 1 || Math.abs(ic.y - ir.y) > 1 || Math.abs(u.box.x - ic.x) > 2)
+            continue;
+        textChanged.add(p.index);
+        anchors.set(p.index, { ...a, refBox: a.box, ink: ic, refInk: ir, dx: 0, dy: 0 });
     }
     if (skipped > 0) {
         warnings.push(`${skipped} changed element(s) not searched (limit: ${MAX_SEARCHES} searches or ${Math.round((input.timeBudgetMs ?? DEFAULT_TIME_BUDGET_MS) / 1000)}s). ` +

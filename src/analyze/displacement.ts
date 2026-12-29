@@ -584,9 +584,12 @@ function tallerText(ctx: Ctx, list: DomElement, group: Anchor[], ids: Set<number
   const k = children.findIndex((c) => rows.has(c.index));
   if (k < 1) return false;
   const prev = children[k - 1];
-  if (!prev.text || anchorsIn(prev).length > 0) return false;
+  // A heading whose first line was found at another size already has its finding: that size also made its lines more or fewer.
+  const found = anchorsIn(prev);
+  const sized = found.length === 1 && found[0].el === prev && found[0].scale !== 1 ? findings.find((f) => f.element === prev.selector && f.property === "font-size") : undefined;
+  if (!prev.text || (found.length > 0 && !sized)) return false;
   const unfound = ctx.unmatched.filter((u) => u.el === prev || ancestors(u.el).includes(prev));
-  if (unfound.length === 0) return false;
+  if (unfound.length === 0 && !sized) return false;
   // Every row after it moved with the group; every row before it stayed.
   if (!children.slice(k).every((c) => anchorsIn(c).every((a) => ids.has(a.el.index)))) return false;
   if (children.slice(0, k - 1).flatMap(anchorsIn).some((a) => a.dx !== 0 || a.dy !== 0)) return false;
@@ -607,6 +610,11 @@ function tallerText(ctx: Ctx, list: DomElement, group: Anchor[], ids: Set<number
   const curLines = lh > 0 ? Math.round(prev.box.height / lh) : 0;
   const refLines = lh > 0 ? Math.round((prev.box.height + dy) / lh) : 0;
   const wraps = lh > 0 && curLines !== refLines && Math.abs(prev.box.height + dy - refLines * lh) <= Math.max(4, lh * 0.2);
+  if (sized) {
+    if (!wraps || (found[0].scale > 1) !== dy > 0) return false;
+    sized.suggestion += ` Its text then wraps to ${refLines} line${refLines === 1 ? "" : "s"} as in the reference, and what follows moves along: do not move it.`;
+    return true;
+  }
   const n = Math.abs(dy);
   const taller = dy > 0 ? "taller" : "shorter";
   findings.push(

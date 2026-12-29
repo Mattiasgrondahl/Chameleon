@@ -213,8 +213,12 @@ const SAME_LETTERS = 0.42;
  * bolder (narrower when lighter). Other words can do that too: see sameLetters.
  */
 const WEIGHT_INK_RATIO = 1.2;
-function looksLikeWeight(tr: { inkRatio: number; widthRatio: number; heightDelta: number; lineDelta: number; sameLetters: number }): boolean {
+function looksLikeWeight(tr: { inkRatio: number; widthRatio: number; heightDelta: number; lineDelta: number; sameLetters: number }, text = ""): boolean {
   if (tr.lineDelta !== 0 || Math.abs(tr.heightDelta) > 1) return false;
+  // Letters of another height that lie only partly on each other are another font.
+  if (tr.heightDelta !== 0 && tr.sameLetters < 0.65) return false;
+  // Many fonts draw every digit equally wide, bold or not.
+  if (/^[\d\s.,:%/+-]+$/.test(text) && Math.abs(tr.widthRatio - 1) < 0.02 && tr.heightDelta === 0 && tr.sameLetters >= 0.75) return tr.inkRatio >= 1.3 || tr.inkRatio <= 1 / 1.3;
   if (tr.widthRatio < 0.85 || tr.widthRatio > 1.18 || Math.abs(tr.widthRatio - 1) < 0.02) return false;
   if (tr.inkRatio >= WEIGHT_INK_RATIO) return tr.widthRatio > 1;
   if (tr.inkRatio <= 1 / WEIGHT_INK_RATIO) return tr.widthRatio < 1;
@@ -233,6 +237,45 @@ function inPadding(r: Rect, el: DomElement): Rect {
 /** Letters that are drawn exactly alike differ by no more than this. */
 const ALIKE = 12;
 
+/** A 3 lies so well on an 8 that it counts as found there. Moved by part of a pixel, a digit still covers itself. */
+function otherDigit({ ref, cur, w, h }: Ctx, r: Rect): boolean {
+  const room = clip({ x: r.x - 2, y: r.y - 2, width: r.width + 4, height: r.height + 4 }, w, h);
+  if (!room || r.height < 8) return false;
+  const bg = dominant(cur, w, room).color;
+  if (dist(dominant(ref, w, room).color, bg) > 24) return false;
+  return drawnAlike(cur, ref, w, bg, room) < SAME_DIGIT;
+}
+
+/** How well two drawings in one place correlate, tried up to a pixel apart in steps of half a pixel. */
+export function drawnAlike(cur: Buffer, ref: Buffer, w: number, bg: RGB, r: Rect): number {
+  const ink = (buf: Buffer, x: number, y: number) => (x < r.x || y < r.y || x >= r.x + r.width || y >= r.y + r.height ? 0 : away(buf, w, x, y, bg));
+  let best = 0;
+  for (const dy of [-1, 0, 1]) {
+    for (const dx of [-1, -0.5, 0, 0.5, 1]) {
+      const half = dx % 1 !== 0;
+      // Half a pixel spreads a column over two; the other side is spread as wide, so both stay as sharp.
+      const p = (x: number, y: number) => (half ? (ink(cur, x, y) + ink(cur, x + 1, y)) / 2 : ink(cur, x, y));
+      const q = (x: number, y: number) => {
+        const u = x + Math.ceil(dx);
+        return half ? (ink(ref, u - 1, y + dy) + 2 * ink(ref, u, y + dy) + ink(ref, u + 1, y + dy)) / 4 : ink(ref, u, y + dy);
+      };
+      let [n, sp, sq, pp, qq, pq] = [0, 0, 0, 0, 0, 0];
+      for (let y = r.y; y < r.y + r.height; y++) {
+        for (let x = r.x; x < r.x + r.width; x++) {
+          const [a, b] = [p(x, y), q(x, y)];
+          n++; sp += a; sq += b; pp += a * a; qq += b * b; pq += a * b;
+        }
+      }
+      const of = Math.sqrt((pp - (sp * sp) / n) * (qq - (sq * sq) / n));
+      if (of > 0) best = Math.max(best, (pq - (sp * sq) / n) / of);
+    }
+  }
+  return best;
+}
+
+/** The same digit half a pixel off reached 0.99 in 640 of 640 cases, another digit at most 0.945 in 5760 (four fonts, four sizes). */
+const SAME_DIGIT = 0.95;
+
 /**
  * Text found in place, the same in both pictures but for one stretch that holds other letters ("48"
  * for "73"): the stretch, or undefined. A recoloured word keeps its letters and is not meant.
@@ -241,6 +284,7 @@ function otherLetters(ctx: Ctx, a: Anchor): Rect | undefined {
   const { ref, cur, w } = ctx;
   if (!a.el.text || a.scale !== 1 || a.dx !== 0 || a.dy !== 0 || !ctx.hasDiff(a.box)) return undefined;
   const r = clip(a.self ? inPadding(a.self.ink, a.el) : a.ink, w, ctx.h);
+  if (r && /^\d$/.test(a.el.text.trim())) return otherDigit(ctx, r) ? r : undefined;
   if (!r || r.width < 12) return undefined;
   let first = -1;
   let last = -1;
@@ -590,7 +634,8 @@ function textIsThere(ctx: Ctx, el: DomElement, box: Rect, off: { dx: number; dy:
 export function reportText(ctx: Ctx): void {
   const { anchors, textChanged, wideSearched, unmatched, radius, ancestors, spacingContainers, flag, findings } = ctx;
   // A changed bold word or link moves the words after it: those are not other words of the paragraph.
-  const suspects = [...textChanged, ...unmatched.map((u) => u.el.index)].flatMap((i) => ctx.byIndex.get(i) ?? []).filter((e) => e.text);
+  const resized = [...anchors.values()].filter((a) => a.scale !== 1).map((a) => a.el.index);
+  const suspects = [...textChanged, ...resized, ...unmatched.map((u) => u.el.index)].flatMap((i) => ctx.byIndex.get(i) ?? []).filter((e) => e.text);
   const movedBy = (el: DomElement, box: Rect): DomElement | undefined => {
     const inside = suspects.filter((e) => e !== el && ancestors(e).includes(el));
     if (!inside.length) return undefined;
@@ -701,18 +746,19 @@ export function reportText(ctx: Ctx): void {
       );
       continue;
     }
-    if (tr && tr.sameLetters >= SAME_LETTERS && looksLikeWeight(tr)) {
+    if (tr && tr.sameLetters >= SAME_LETTERS && looksLikeWeight(tr, u.el.text)) {
       const heavier = tr.inkRatio > 1;
       const now = Number(u.el.style.fontWeight) || 400;
       const guess = Math.max(100, Math.min(900, now + (heavier ? 200 : -200)));
       const pct = Math.round(Math.abs(tr.inkRatio - 1) * 100);
+      const wide = Math.abs(tr.widthRatio - 1) < 0.02 ? "as wide" : heavier ? "wider" : "narrower";
       findings.push(
         make("typography", u.el, "font-weight", {
           severity: "medium",
           confidence: "medium",
           basis: "estimated",
           region: u.box,
-          expected: `font-weight ≈ ${guess} (${heavier ? "heavier" : "lighter"}: about ${pct}% ${heavier ? "more" : "less"} ink, same height, ${heavier ? "wider" : "narrower"})`,
+          expected: `font-weight ≈ ${guess} (${heavier ? "heavier" : "lighter"}: about ${pct}% ${heavier ? "more" : "less"} ink, same height, ${wide})`,
           actual: `font-weight ${u.el.style.fontWeight}`,
           suggestion: `Make the text of ${u.el.selector} ${heavier ? "bolder" : "lighter"} (font-weight about ${guess}); keep its font-size and position.`,
         }),

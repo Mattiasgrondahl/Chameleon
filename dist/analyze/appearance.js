@@ -1,6 +1,6 @@
 import { MATCH, STRONG } from "./constants.js";
 import { area, clip } from "./geometry.js";
-import { dist, dominant, ink, inkBox, inkMass, parseCssColor, pixel, px, toHex } from "./pixels.js";
+import { dist, dominant, fillColor, ink, inkBox, inkMass, parseCssColor, pixel, px, toHex } from "./pixels.js";
 import { make } from "./findings.js";
 /**
  * Bolder text is also wider, so a weight change can match the reference best at a slightly
@@ -133,9 +133,9 @@ export function reportColors(ctx) {
                     confidence: dCur.share >= 0.5 && dRef.share >= 0.5 ? "high" : "medium",
                     basis: "estimated",
                     region: clip(owner.box, w, h) ?? a.box,
-                    expected: `background-color ≈ ${toHex(dRef.color)}`,
+                    expected: `background-color ≈ ${toHex(fillColor(ref, w, rb))}`,
                     actual: `background-color ${toHex(dCur.color)} (${owner.style.backgroundColor})`,
-                    suggestion: `Set background-color of ${owner.selector} to ${toHex(dRef.color)}.`,
+                    suggestion: `Set background-color of ${owner.selector} to ${toHex(fillColor(ref, w, rb))}.`,
                 }));
             }
         }
@@ -159,6 +159,16 @@ export function reportColors(ctx) {
         const gRef = clip(inside(inkRef, a.refBox) ?? inkRef, w, h);
         const iCur = ink(cur, w, gCur && gRef && gCur.width === gRef.width && gCur.height === gRef.height ? gCur : a.box, dCur.color);
         const iRef = ink(ref, w, gCur && gRef && gCur.width === gRef.width && gCur.height === gRef.height ? gRef : rb, dRef.color);
+        // Thin letters never reach their full colour. How far this page's do is known, and the same letters
+        // in the reference fall as far short.
+        const full = (c) => {
+            const to = textColor.rgb.map((v, k) => v - dCur.color[k]);
+            const of = to.reduce((sum, v) => sum + v * v, 0);
+            const reach = of ? to.reduce((sum, v, k) => sum + v * (iCur.color[k] - dCur.color[k]), 0) / of : 1;
+            if (a.scale !== 1 || textColor.alpha < 1 || reach < 0.7 || reach > 0.99)
+                return c;
+            return c.map((v, k) => Math.max(0, Math.min(255, Math.round(dRef.color[k] + (v - dRef.color[k]) / reach))));
+        };
         if (iCur.share >= 0.02 &&
             iRef.share >= 0.02 &&
             dist(iCur.color, iRef.color) > 40 &&
@@ -171,9 +181,9 @@ export function reportColors(ctx) {
                 confidence: "medium",
                 basis: "estimated",
                 region: a.box,
-                expected: `text color ≈ ${toHex(iRef.color)}`,
+                expected: `text color ≈ ${toHex(full(iRef.color))}`,
                 actual: `color ${toHex(textColor.rgb)} (${a.el.style.color})`,
-                suggestion: `Set color of ${a.el.selector} to ${toHex(iRef.color)}.`,
+                suggestion: `Set color of ${a.el.selector} to ${toHex(full(iRef.color))}.`,
             }));
         }
     }

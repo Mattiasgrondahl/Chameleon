@@ -96,6 +96,8 @@ test("nothing is sent while a page is played with, also not when it closes", { t
     // A slow computer needs longer for it.
     for (let i = 0; i < 50 && !sent(s.seen).length; i++) await wait(100);
     assert.ok(sent(s.seen).length > 0, way);
+    // The last of them can still be on its way, and is not to be counted for the next page.
+    for (let n = -1; n !== s.seen.length; await wait(300)) n = s.seen.length;
   }
 });
 

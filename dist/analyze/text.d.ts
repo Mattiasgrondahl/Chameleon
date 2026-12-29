@@ -28,6 +28,8 @@ export declare function letterMatch(cur: Buffer, ref: Buffer, w: number, bg: RGB
  * the lighter ones and reach little further. The worst stretch of about one letter counts.
  */
 export declare function glyphsAgree(cur: Buffer, ref: Buffer, w: number, bg: RGB, a: Rect, b: Rect): number;
+/** How well two drawings in one place correlate, tried up to a pixel apart in steps of half a pixel. */
+export declare function drawnAlike(cur: Buffer, ref: Buffer, w: number, bg: RGB, r: Rect): number;
 /**
  * Where the reference draws the element's own letters, at its own place or a few px off; null when it
  * does not. The ink of each picture is taken against its own background, so a fill that changed, came
