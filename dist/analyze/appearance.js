@@ -174,6 +174,7 @@ export function reportColors(ctx) {
             dist(iCur.color, iRef.color) > 40 &&
             textColor &&
             toHex(iRef.color) !== toHex(textColor.rgb) &&
+            dist(full(iRef.color), textColor.rgb) > 12 &&
             dist(textColor.rgb, iCur.color) <= 60) {
             flag(a.box, rb);
             findings.push(make("color", a.el, "color", {

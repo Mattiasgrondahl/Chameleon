@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -24,7 +24,8 @@ let env: Record<string, string>;
 let client: Client;
 
 before(async () => {
-  dir = await mkdtemp(join(tmpdir(), "di review15 server-"));
+  // macOS gives the temporary folder by a link, and the command names it as the terminal does.
+  dir = await realpath(await mkdtemp(join(tmpdir(), "di review15 server-")));
   store = await mkdtemp(join(tmpdir(), "di review15 store-"));
   installed = join(dir, "plugin", "cli.js");
   await mkdir(join(dir, "plugin"));

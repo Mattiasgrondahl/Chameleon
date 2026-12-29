@@ -992,6 +992,24 @@ export function reportDisplacements(ctx) {
         const k = `${a.dx},${a.dy}`;
         groups.set(k, [...(groups.get(k) ?? []), a]);
     }
+    // Items side by side whose words are not whole pixels wide move by 61 and by 60 px when one before them is missing.
+    for (const [k, some] of groups) {
+        const [{ dx, dy }, parent] = [some[0], some[0].el.parent];
+        if (dy !== 0 || Math.abs(dx) < 8 || some.some((a) => a.el.parent !== parent))
+            continue;
+        for (const d of [dx - 1, dx + 1]) {
+            const other = groups.get(`${d},0`);
+            const list = byIndex.get(parent);
+            if (!other || !list || other.some((a) => a.el.parent !== parent))
+                continue;
+            const row = [...some, ...other].sort((a, b) => a.box.x - b.box.x);
+            if (!listGap(ctx, list, row, new Set(row.map((a) => a.el.index)), row[0].dx, "x"))
+                continue;
+            groups.delete(k);
+            groups.delete(`${d},0`);
+            break;
+        }
+    }
     for (const moved of groups.values()) {
         const { dx, dy } = moved[0];
         const ids = new Set(moved.map((a) => a.el.index));

@@ -1,7 +1,7 @@
 import type { RawImage } from "./compare.js";
 
 /**
- * Scrollbars in a design. A screenshot taken in a browser window on Windows or Linux shows them, and the page is
+ * Scrollbars in a design. A screenshot taken in a browser window on Windows or Linux shows them (on macOS when they are set to always show), and the page is
  * laid out beside them. The page's own screenshot is taken without, so everything would seem 15px too wide.
  */
 
@@ -15,6 +15,7 @@ const MIN_CONTRAST = 24;
 const KNOWN = [
   [0xfc, 0x8b, 9, 3],
   [0xf1, 0xc1, 13, 1],
+  [0xfa, 0xc1, 8, 2],
 ] as const;
 
 const grey = (img: RawImage, x: number, y: number): number | undefined => {
@@ -24,12 +25,36 @@ const grey = (img: RawImage, x: number, y: number): number | undefined => {
 };
 
 /**
+ * The bar of macOS: 15px, with a line of its own at each side and a round handle of 8px a little right of the middle.
+ */
+function macScrollbar(img: RawImage): number | undefined {
+  const { width: w, height: h } = img;
+  const slack = img.lossy ? 12 : 2;
+  const is = (x: number, y: number, level: number): boolean => Math.abs((grey(img, x, y) ?? -99) - level) <= slack;
+  let [first, last, held] = [-1, -1, 0];
+  for (let y = 0; y < h; y++) {
+    if (!is(w - 15, y, 0xe8) || !is(w - 1, y, 0xed) || ![w - 13, w - 3, w - 2].every((x) => is(x, y, 0xfa))) return undefined;
+    // The handle is grey, and darker under the pointer.
+    const level = grey(img, w - 8, y);
+    if (level === undefined) return undefined;
+    if (level > 0xfa - MIN_CONTRAST) continue;
+    if (first < 0) first = y;
+    last = y;
+    held++;
+  }
+  // One handle, not a pattern of several.
+  return held >= MIN_HANDLE && held < h - 2 && last - first + 1 === held ? 15 : undefined;
+}
+
+/**
  * Width of the page's own scrollbar at the right edge, or undefined. It is a grey strip as high as the picture with
  * nothing on it but one handle in the middle of its width and, in some browsers, a small arrow at each end.
  */
 export function pageScrollbar(img: RawImage): number | undefined {
   const { width: w, height: h } = img;
   if (w < 200 || h < 100) return undefined;
+  const mac = macScrollbar(img);
+  if (mac) return mac;
   const track = grey(img, w - 1, h >> 1);
   if (track === undefined) return undefined;
   // A JPEG or WebP shifts the greys a little, most of all next to the handle and to the page.

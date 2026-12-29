@@ -95,6 +95,13 @@ test("a missing first or middle item of a horizontal nav is one missing element,
   }
 });
 
+test("a missing item is one finding too where the others moved by 61 and by 60 px", async (t) => {
+  if (!available) return t.skip("no browser");
+  const css = `${navCss}nav{gap:0}nav a{flex:none;width:61px}`;
+  const f = important(await run(`${css}a:last-child{margin-left:-1px}`, css, nav(N), nav(["Home", "Pricing", "Blog", "About"])));
+  assert.deepEqual(f.map((x) => x.category), ["missing-element"], show(f));
+});
+
 test("an extra first item of a nav is an unexpected element", async (t) => {
   if (!available) return t.skip("no browser");
   const f = important(await run(navCss, navCss, nav(N), nav(["New", ...N])));

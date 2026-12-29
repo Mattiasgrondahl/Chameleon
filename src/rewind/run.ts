@@ -764,10 +764,14 @@ async function preview(ctx: CheckContext, o: Opened, spec: RewindSpec): Promise<
         for (const l of looks) {
           settle(l.one.survey, l.two.survey);
           const d = differences(l.one.survey, l.two.survey, { allowed: new Set(), textColour: false });
-          if (!d.length) l.two = await steady(l.two, viewsOf(l.one, l.two.ignore), (s) => !differences(l.one.survey, s.survey, { allowed: new Set(), textColour: false }).length, () => go(() => observe(ctx, c, o.url, { width: w, check: l.check, further: true })));
+          const again = () => go(() => observe(ctx, c, o.url, { width: w, check: l.check, further: true }));
+          const same = (x: Shot) => (s: Shot) => !differences(x.survey, s.survey, { allowed: new Set(), textColour: false }).length;
+          if (!d.length) l.two = await steady(l.two, viewsOf(l.one, l.two.ignore), same(l.one), again);
+          // The odd one can be the first as well.
+          if (!d.length && !l.two.voted) l.one = await steady(l.one, viewsOf(l.two, l.one.ignore), same(l.two), again);
           let p = changedPixels(l.one.image, l.two.image, [...l.one.ignore, ...l.two.ignore]);
           for (const [n, f] of l.one.further.entries()) if (!p.count && l.two.further[n]) p = changedPixels(f.image, l.two.further[n].image, [...f.seen.ignore, ...l.two.further[n].seen.ignore]);
-          if (l.two.voted) notes.push(VOTED);
+          if (l.one.voted || l.two.voted) notes.push(VOTED);
           if (d.length || p.count) return a.put(`page@${w}`, "unknown", `At ${w} px the page is not the same twice${where(l.one.state)}: ${d[0]?.detail ?? `${p.count} pixels around (${p.box?.x}, ${p.box?.y})`} List parts that change by themselves in "ignore".`);
         }
         const base = looks[0].one.target!.fields;

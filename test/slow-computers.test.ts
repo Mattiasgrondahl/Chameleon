@@ -10,6 +10,7 @@ import sharp from "sharp";
 import { launchBrowser, screenshotForCapture } from "../src/capture.js";
 import type { RawImage } from "../src/compare.js";
 import { alike } from "../src/lab/preview.js";
+import { pageScrollbar } from "../src/scrollbar.js";
 
 const picture = (change: (data: Buffer) => void = () => {}, width = 200, height = 100): RawImage => {
   const data = Buffer.alloc(width * height * 4, 200);
@@ -81,4 +82,21 @@ test("a browser that is not installed leaves no temporary folders behind", async
   assert.ok(made.length >= 2, "Playwright made its folders");
   assert.deepEqual(made.filter((d) => existsSync(d)), []);
   assert.ok(existsSync(other), "a folder of another program stays");
+});
+
+test("the scrollbar of macOS is known in a design, and a card with grey lines is none", () => {
+  const picture = (bar: boolean): RawImage => {
+    const [width, height] = [400, 300];
+    const data = Buffer.alloc(width * height * 4, 255);
+    const row = [0xe8, 0xfa, 0xfa, 0xfa, 0xc1, 0xc1, 0xc1, 0xc1, 0xc1, 0xc1, 0xc1, 0xc1, 0xfa, 0xfa, 0xed];
+    for (let y = 0; y < height; y++) {
+      row.forEach((v, i) => {
+        const handle = v === 0xc1 && (bar ? y < 5 || y > 120 : y % 40 > 20);
+        data.fill(handle ? 0xfa : v, (y * width + width - 15 + i) * 4, (y * width + width - 15 + i) * 4 + 3);
+      });
+    }
+    return { data, width, height };
+  };
+  assert.equal(pageScrollbar(picture(true)), 15);
+  assert.equal(pageScrollbar(picture(false)), undefined);
 });

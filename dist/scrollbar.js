@@ -1,5 +1,5 @@
 /**
- * Scrollbars in a design. A screenshot taken in a browser window on Windows or Linux shows them, and the page is
+ * Scrollbars in a design. A screenshot taken in a browser window on Windows or Linux shows them (on macOS when they are set to always show), and the page is
  * laid out beside them. The page's own screenshot is taken without, so everything would seem 15px too wide.
  */
 /** Narrowest and widest bar browsers draw, in CSS px. */
@@ -11,12 +11,38 @@ const MIN_CONTRAST = 24;
 const KNOWN = [
     [0xfc, 0x8b, 9, 3],
     [0xf1, 0xc1, 13, 1],
+    [0xfa, 0xc1, 8, 2],
 ];
 const grey = (img, x, y) => {
     const i = (y * img.width + x) * 4;
     const [r, g, b] = [img.data[i], img.data[i + 1], img.data[i + 2]];
     return Math.max(r, g, b) - Math.min(r, g, b) <= 6 ? g : undefined;
 };
+/**
+ * The bar of macOS: 15px, with a line of its own at each side and a round handle of 8px a little right of the middle.
+ */
+function macScrollbar(img) {
+    const { width: w, height: h } = img;
+    const slack = img.lossy ? 12 : 2;
+    const is = (x, y, level) => Math.abs((grey(img, x, y) ?? -99) - level) <= slack;
+    let [first, last, held] = [-1, -1, 0];
+    for (let y = 0; y < h; y++) {
+        if (!is(w - 15, y, 0xe8) || !is(w - 1, y, 0xed) || ![w - 13, w - 3, w - 2].every((x) => is(x, y, 0xfa)))
+            return undefined;
+        // The handle is grey, and darker under the pointer.
+        const level = grey(img, w - 8, y);
+        if (level === undefined)
+            return undefined;
+        if (level > 0xfa - MIN_CONTRAST)
+            continue;
+        if (first < 0)
+            first = y;
+        last = y;
+        held++;
+    }
+    // One handle, not a pattern of several.
+    return held >= MIN_HANDLE && held < h - 2 && last - first + 1 === held ? 15 : undefined;
+}
 /**
  * Width of the page's own scrollbar at the right edge, or undefined. It is a grey strip as high as the picture with
  * nothing on it but one handle in the middle of its width and, in some browsers, a small arrow at each end.
@@ -25,6 +51,9 @@ export function pageScrollbar(img) {
     const { width: w, height: h } = img;
     if (w < 200 || h < 100)
         return undefined;
+    const mac = macScrollbar(img);
+    if (mac)
+        return mac;
     const track = grey(img, w - 1, h >> 1);
     if (track === undefined)
         return undefined;
