@@ -7,12 +7,12 @@ permissions:
   contents: read
 jobs:
   look:
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15, macos-14]
+        copy: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +37,6 @@ jobs:
           du -sh look; ls look | wc -l
       - uses: actions/upload-artifact@v4
         with:
-          name: look-${{ matrix.os }}
+          name: look-${{ matrix.copy }}
           path: look
           retention-days: 3
