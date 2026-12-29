@@ -63,7 +63,8 @@ const resultWith = (findings: Finding[], over: Partial<CompareResult> = {}): Com
 });
 
 test("confinePath: a name that starts with two dots is inside, real traversal is not", () => {
-  const base = tmp();
+  // As the disk spells it: the temporary folder can have a short name (RUNNER~1) or be a link.
+  const base = realpathSync.native(tmp());
   assert.equal(confinePath("..foo", { baseDir: base }), join(base, "..foo"));
   assert.throws(() => confinePath("../x", { baseDir: base }), /Refused/);
   assert.throws(() => confinePath("..", { baseDir: base }), /Refused/);

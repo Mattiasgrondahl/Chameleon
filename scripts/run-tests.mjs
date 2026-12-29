@@ -23,7 +23,8 @@ if (at >= 0) {
 const all = readdirSync("test").filter((f) => f.endsWith(".test.ts")).sort().map((f) => `test/${f}`);
 const files = all.filter((_, i) => i % parts === part - 1);
 const args = ["--import", "tsx", "--test", "--test-concurrency=4"];
-if (hasTestTimeout) args.push("--test-timeout=300000");
+// It counts for a whole file too. GitHub's computers are slower and set a longer one in ci.yml.
+if (hasTestTimeout) args.push(process.env.TEST_TIMEOUT_MS ? `--test-timeout=${Number(process.env.TEST_TIMEOUT_MS)}` : "--test-timeout=300000");
 args.push(...files, ...extra);
 
 const r = spawnSync(process.execPath, args, { stdio: "inherit" });

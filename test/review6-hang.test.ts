@@ -45,6 +45,10 @@ after(async () => {
 });
 
 const never = <T>() => new Promise<T>(() => undefined);
+// The deadlines do not keep Node running by themselves. A promise that never settles does not either, so without
+// this Node 20 and 22 end the file in the middle of the first test.
+const awake = setInterval(() => undefined, 1000);
+after(() => clearInterval(awake));
 
 test("withDeadline rejects a promise that never settles, and passes results through", async () => {
   const start = Date.now();

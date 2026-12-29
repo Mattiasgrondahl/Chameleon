@@ -255,8 +255,9 @@ test("a file that the graphics chip refuses is opened again without it, and any 
   const seen: (readonly string[])[] = [];
   let refuses = false;
   chromium.launch = async (o) => {
-    seen.push(o?.args ?? []);
     const b = await launch.call(chromium, o);
+    // Only a browser that started: on Linux the first tries can fail for want of a sandbox.
+    seen.push(o?.args ?? []);
     if (!refuses || o?.args?.includes("--disable-accelerated-video-decode")) return b;
     // As a chip does that refuses: the player reports a file it cannot decode.
     const context = b.newContext.bind(b);

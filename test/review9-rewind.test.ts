@@ -122,7 +122,9 @@ describe("private parts that change their shape are not written", { concurrency:
       const { l, r } = await trial({ then: page(THEN), now: page(""), file: { checks: [{ id: "press", steps }], ...(c.redact ? { redact: c.redact } : {}) } });
       const out = await written(l);
       assert.equal(out.pixels, 0);
-      assert.doesNotMatch((JSON.stringify(r) + out.text).replace(/base64,[A-Za-z0-9+/=]+/g, ""), /hunter2|someone@|4111/);
+      // Checksums are left out: "4111" is in one of them now and then. They hold letters too, a card number does not.
+      const said = (JSON.stringify(r) + out.text).replace(/base64,[A-Za-z0-9+/=]+/g, "").replace(/\b(?=[0-9]*[a-f])[0-9a-f]{8,64}\b/g, "");
+      assert.equal(/.{0,40}(hunter2|someone@|4111).{0,40}/.exec(said)?.[0], undefined);
       assert.doesNotMatch(why(r, "works-press"), /does not work/);
     });
   }

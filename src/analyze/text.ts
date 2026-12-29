@@ -230,6 +230,9 @@ function inPadding(r: Rect, el: DomElement): Rect {
   return width > 0 && height > 0 ? { x, y, width, height } : r;
 }
 
+/** Letters that are drawn exactly alike differ by no more than this. */
+const ALIKE = 12;
+
 /**
  * Text found in place, the same in both pictures but for one stretch that holds other letters ("48"
  * for "73"): the stretch, or undefined. A recoloured word keeps its letters and is not meant.
@@ -257,6 +260,14 @@ function otherLetters(ctx: Ctx, a: Anchor): Rect | undefined {
     if (first < 0) first = x;
     last = x;
   }
+  // The soft edges of those letters belong to them. Drawn in greys (macOS, Linux) they reach further out,
+  // and a column between two of them can happen to be alike.
+  const soft = (x: number): boolean => {
+    for (let y = r.y; y < r.y + r.height; y++) if (away(ref, w, x, y, pixel(cur, w, x, y)) > ALIKE) return true;
+    return false;
+  };
+  for (let x = first - 1; x >= r.x && x >= first - 2; x--) if (soft(x)) first = x;
+  for (let x = last + 1; last >= 0 && x < r.x + r.width && x <= last + 2; x++) if (soft(x)) last = x;
   // A whole line of other pixels is another matter: moved by part of a pixel, or drawn in another font.
   const width = last - first + 1;
   if (first < 0 || strong < 12 || width < 4 || width > 0.6 * r.width) return undefined;
@@ -273,7 +284,7 @@ function otherLetters(ctx: Ctx, a: Anchor): Rect | undefined {
     for (let x = r.x; x < r.x + r.width; x++) {
       if (x >= first - 2 && x <= last + 2) continue;
       const here = pixel(cur, w, x, y);
-      if (away(ref, w, x, y, here) > 12) return undefined;
+      if (away(ref, w, x, y, here) > ALIKE) return undefined;
       if (dist(here, bg) > 60) beside++;
     }
   }
@@ -366,7 +377,8 @@ function wordsMoved({ ref, cur, w, h }: Ctx, r: Rect, room: Rect, lh: number, by
           if (off > 0.1 * (b - a + 3) * (end - top + 1)) return false;
         }
         if (Math.abs(here - there) > 0.08 * here) return false;
-        return of > 0 && off <= 0.1 * of;
+        // Drawn in greys fewer pixels hold ink, so the same soft edges are a larger share of them.
+        return of > 0 && off <= (Math.abs(here - there) <= 0.02 * here ? 0.16 : 0.1) * of;
       };
       const near = [0, -Math.round(lh), Math.round(lh)].flatMap((d) => (d ? [d, d - 1, d + 1] : [0]));
       if (!near.some((dy) => { for (let x = Math.floor(room.x); x + b - a <= room.x + room.width + 2; x++) if (alike(x - a, dy)) return true; return false; })) return false;

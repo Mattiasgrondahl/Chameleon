@@ -943,8 +943,22 @@ export function measureContainers(ctx) {
         const curCorner = fillCorner(cur, w, curBox, bg.rgb, tol, curRadius);
         const corner = curCorner && fillCorner(ref, w, refBox, refBg, tol, curRadius) === curCorner ? curCorner : null;
         const refShape = corner ? shapeBox(ref, w, refBox, corner, refBg) : refBox;
-        const rRef = corner ? cornerRadius(ref, w, refShape, refBg, tol, undefined, corner) : 0;
-        const rCur = corner ? cornerRadius(cur, w, shapeBox(cur, w, curBox, corner, bg.rgb), bg.rgb, tol, undefined, corner) : 0;
+        // A box in the colour of what is around it shows its corner only by its border.
+        const line = Math.round(px(c.style.borderTopWidth));
+        const lineRadius = (buf, r, fill) => {
+            const outer = line >= 1 ? inset(r, -line) : null;
+            if (!outer || outer.x < 3 || outer.y < 3 || outer.x + outer.width > w - 3 || outer.y + outer.height > h - 3)
+                return undefined;
+            const around = ringColor(buf, w, h, outer, 1, 2);
+            const top = dominant(buf, w, { x: outer.x + Math.floor(outer.width / 4), y: outer.y, width: Math.ceil(outer.width / 2), height: 1 });
+            if (!around || dist(around, fill) > tol || top.share < 0.8 || dist(top.color, around) < 24)
+                return undefined;
+            return cornerRadius(buf, w, outer, top.color, tol, around);
+        };
+        const [lineRef, lineCur] = [lineRadius(ref, refBox, refBg), lineRadius(cur, curBox, bg.rgb)];
+        const byLine = lineRef !== undefined && lineCur !== undefined;
+        const rRef = byLine ? lineRef : corner ? cornerRadius(ref, w, refShape, refBg, tol, undefined, corner) : 0;
+        const rCur = byLine ? lineCur : corner ? cornerRadius(cur, w, shapeBox(cur, w, curBox, corner, bg.rgb), bg.rgb, tol, undefined, corner) : 0;
         const expectedRadius = Math.max(0, Math.min(Math.round(halfSide), Math.round(curRadius + rRef - rCur)));
         // A corner whose pixels are the same in both images did not change shape, whatever the
         // measurement says. It is checked when the corner is in the same place in both, or a pixel or
@@ -983,7 +997,7 @@ export function measureContainers(ctx) {
         // A suggestion that rounds (or clamps at 0) to the current radius asks for no change.
         // Without a colour of its own in the reference there is no corner to see, unless a border draws it.
         const bordered = parseFloat(c.style.borderTopWidth) > 0 && expectedRadius < curRadius;
-        const lost = !bordered && dist(refBg, ringColor(ref, w, h, box, 2, 3) ?? outside) < 6;
+        const lost = !byLine && !bordered && dist(refBg, ringColor(ref, w, h, box, 2, 3) ?? outside) < 6;
         // Where the box is as its surroundings are, the corner outside the curve counts as filled. In one of
         // the pictures only, the two measurements say nothing about each other.
         const blends = (buf, r, fill) => dist(ringColor(buf, w, h, inset(r, -Math.ceil(px(c.style.borderTopWidth))) ?? r, 1, 2) ?? fill, fill) <= tol;
@@ -991,7 +1005,7 @@ export function measureContainers(ctx) {
         // A round corner is empty along its diagonal too, for almost 0.3 of the radius. Where the fill is there already,
         // the box was taken for a few pixels larger than it is, and its straight side was read as a corner.
         const k = Math.floor(0.15 * rRef);
-        const round = !corner || rRef < 16 || dist(cornerPixel(ref, w, refShape, corner, k, k), refBg) > tol;
+        const round = byLine || !corner || rRef < 16 || dist(cornerPixel(ref, w, refShape, corner, k, k), refBg) > tol;
         if (round && !lost && alike && Math.abs(rRef - rCur) >= 3 && Math.abs(expectedRadius - curRadius) >= 2 && !(cornerPatch && sameCorner(cornerPatch))) {
             const expected = expectedRadius;
             findings.push(make("border-radius", c, "border-radius", {

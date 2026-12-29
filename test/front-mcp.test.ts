@@ -112,7 +112,9 @@ test("the server leaves soon after its client, browser and all", async () => {
 test("a call that hangs does not keep the server, nor its browser folders", async () => {
   await writeFile(join(dir, "hang.html"), `<!doctype html><p>x</p><script>setTimeout(()=>{for(;;);},300)</script>`);
   const temp = await mkdtemp(join(dir, "temp-"));
-  const child = spawn(process.execPath, ["--import", import.meta.resolve("tsx"), join(ROOT, "src", "cli.ts"), "mcp"], { cwd: dir, env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp, DESIGN_INSPECTOR_BASE_DIR: dir, DESIGN_INSPECTOR_REWIND_DIR: store }, stdio: ["pipe", "ignore", "ignore"] });
+  const child = spawn(process.execPath, ["--import", import.meta.resolve("tsx"), join(ROOT, "src", "cli.ts"), "mcp"], { cwd: dir, env: { ...process.env, DEBUG: "pw:browser", TEMP: temp, TMP: temp, TMPDIR: temp, DESIGN_INSPECTOR_BASE_DIR: dir, DESIGN_INSPECTOR_REWIND_DIR: store }, stdio: ["pipe", "ignore", "pipe"] });
+  let said = "";
+  child.stderr.on("data", (d) => (said += d));
   const send = (m: object) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...m })}\n`);
   send({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
   send({ method: "notifications/initialized" });
@@ -122,5 +124,6 @@ test("a call that hangs does not keep the server, nor its browser folders", asyn
   child.stdin.end();
   await new Promise((r) => child.once("exit", r));
   assert.ok(Date.now() - from < 20_000, `${Date.now() - from} ms`);
-  assert.deepEqual((await readdir(temp)).filter((n) => n.startsWith("playwright")), []);
+  // What the browser did is told with it, since this depends on the computer.
+  assert.deepEqual((await readdir(temp)).filter((n) => n.startsWith("playwright")), [], said.replace(/^.*<launching>.*$/gm, "").slice(-6000));
 });

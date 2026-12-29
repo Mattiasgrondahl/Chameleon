@@ -2,7 +2,7 @@ import type { DomElement, Rect } from "../types.js";
 import type { Ctx } from "./context.js";
 import { DEFAULT_TIME_BUDGET_MS, FLAT_PAD, MATCH, MAX_SAMPLES, MAX_SEARCHES, SCALES, STRONG, WIDE_RADIUS } from "./constants.js";
 import { area, clip, inset } from "./geometry.js";
-import { inkBox, parseCssColor, px, stdDev } from "./pixels.js";
+import { dist, inkBox, parseCssColor, pixel, px, stdDev } from "./pixels.js";
 import { makeTemplate, ncc, placer, scoreAt, search } from "./search.js";
 import type { Anchor, Match } from "./types.js";
 import { sameLines } from "../smoothing.js";
@@ -38,6 +38,21 @@ export function anchorAt(ctx: Ctx, el: DomElement, box: Rect, dx: number, dy: nu
   const bg = parseCssColor(el.style.backgroundColor);
   const ink = text || (bg !== null && bg.alpha > 0.95) ? box : (inkBox(ctx.cur, ctx.w, box) ?? box);
   return { el, box, refBox: move(box), ink, refInk: move(ink), dx, dy, score, scale: 1, ...(text ? { self: { ink: text, refInk: move(text) } } : {}) };
+}
+
+/** Whether the two pictures differ within the box, and nowhere but in its corners. */
+function onlyCorners({ ref, cur, w }: Ctx, box: Rect): boolean {
+  const side = Math.floor(0.3 * Math.min(box.width, box.height));
+  let off = 0;
+  for (let y = 0; y < box.height; y++) {
+    const edge = y < side || y >= box.height - side;
+    for (let x = 0; x < box.width; x++) {
+      if (dist(pixel(ref, w, box.x + x, box.y + y), pixel(cur, w, box.x + x, box.y + y)) <= 12) continue;
+      if (!edge || (x >= side && x < box.width - side)) return false;
+      off++;
+    }
+  }
+  return off > 0;
 }
 
 /**
@@ -281,6 +296,11 @@ export function locateElements(ctx: Ctx): void {
     }
     // Lines with a fractional height each lie on a whole pixel of their own: some moved by one, others did not.
     if (el.text && sameLines(ref, cur, w, h, tbox)) {
+      keep(located(0, 0, { refBox: tbox, score: MATCH }));
+      continue;
+    }
+    // A picture of which only the corners differ is in place, cut off by the round corners of its card.
+    if (!el.text && !flat && onlyCorners(ctx, box)) {
       keep(located(0, 0, { refBox: tbox, score: MATCH }));
       continue;
     }
