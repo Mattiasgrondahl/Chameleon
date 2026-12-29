@@ -68,3 +68,5 @@ jobs:
         if: matrix.node != '20.10.0'
         env:
           TEST_TIMEOUT_MS: 900000
+          # Clips are recorded in real time, which these small computers cannot do beside three other files.
+          TEST_FILES_AT_ONCE: ${{ runner.os == 'macOS' && 2 || 4 }}

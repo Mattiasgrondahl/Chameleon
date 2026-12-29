@@ -90,7 +90,9 @@ test("nothing is sent while a page is played with, also not when it closes", { t
     assert.equal(sight.notes.some((n) => /shared worker\. It was not started/.test(n)), way === "a shared worker", way);
     if (way === "a shared worker") assert.ok(sight.elements.some((x) => x.text === "no worker"), "the page is told that it did not load");
     // Without the refusal it does arrive, so this test can fail.
-    await onPage(ctx, { url: s.url, width: 800, height: 400 }, 20_000, true, async (p) => { await p.page.locator("#go").click(); for (let i = 0; i < 10 && !sent(s.seen).length; i++) await wait(50); });
+    await onPage(ctx, { url: s.url, width: 800, height: 400 }, 20_000, true, async (p) => { await p.page.locator("#go").click(); for (let i = 0; i < 10 && !sent(s.seen).length; i++) await wait(50);
+      // Some browsers drop what a page sends while it is closed, and send it when the visitor goes elsewhere.
+      if (!sent(s.seen).length) await p.page.goto("about:blank"); for (let i = 0; i < 20 && !sent(s.seen).length; i++) await wait(50); });
     // A slow computer needs longer for it.
     for (let i = 0; i < 50 && !sent(s.seen).length; i++) await wait(100);
     assert.ok(sent(s.seen).length > 0, way);

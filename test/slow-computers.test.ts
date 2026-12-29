@@ -1,8 +1,13 @@
 // Computers without a graphics card, and macOS: found by the first tests on GitHub's own machines.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import fsp from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { chromium } from "playwright";
 import sharp from "sharp";
-import { screenshotForCapture } from "../src/capture.js";
+import { launchBrowser, screenshotForCapture } from "../src/capture.js";
 import type { RawImage } from "../src/compare.js";
 import { alike } from "../src/lab/preview.js";
 
@@ -59,4 +64,21 @@ test("the same refusal on a page of ordinary height, and any other error, still 
   const other = tall(20_000, "page.screenshot: Target closed");
   await assert.rejects(screenshotForCapture(other.page, true, [], other.size), /Target closed/);
   assert.deepEqual([...small.clips, ...other.clips], []);
+});
+
+test("a browser that is not installed leaves no temporary folders behind", async () => {
+  const make = fsp.mkdtemp;
+  const made: string[] = [];
+  const other = await make(join(tmpdir(), "playwright-artifacts-"));
+  fsp.mkdtemp = (async (...a: Parameters<typeof make>) => { const d = await make(...a); made.push(String(d)); return d; }) as typeof make;
+  try {
+    // As on a computer without that browser: Playwright itself looks for it, and does not find it.
+    await assert.rejects(launchBrowser("chrome", { launch: (o) => chromium.launch({ ...o, channel: undefined, executablePath: join(tmpdir(), "no-such-browser") }) }), /No browser is available/);
+  } finally {
+    fsp.mkdtemp = make;
+  }
+  assert.ok(made.length >= 2, "Playwright made its folders");
+  assert.deepEqual(made.filter((d) => existsSync(d)), []);
+  assert.ok(existsSync(other), "a folder of another program stays");
+  await fsp.rmdir(other);
 });

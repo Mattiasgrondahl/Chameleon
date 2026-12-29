@@ -1,5 +1,7 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
 import { statSync } from "node:fs";
+import fsp from "node:fs/promises";
 import { createRequire } from "node:module";
 import { sep } from "node:path";
 import { tmpdir } from "node:os";
@@ -1116,6 +1118,37 @@ export interface LaunchHooks {
   closeTimeoutMs?: number;
 }
 
+/** The temporary folders made during one launch attempt (see tidyLaunch). */
+const launchFolders = new AsyncLocalStorage<string[]>();
+let tidying = 0;
+let plainMkdtemp: typeof fsp.mkdtemp | undefined;
+
+/**
+ * Playwright makes two temporary folders before it looks whether the browser is installed, and leaves
+ * them when it is not. Every start of the plugin would add a pair on a computer that has Chrome or Edge
+ * only. The folders this very attempt made are noted, and those still empty after it failed are removed.
+ */
+async function tidyLaunch<T>(attempt: () => Promise<T>): Promise<T> {
+  const made: string[] = [];
+  if (tidying++ === 0) {
+    const make = (plainMkdtemp = fsp.mkdtemp);
+    fsp.mkdtemp = (async (...args: Parameters<typeof make>) => {
+      const folder = await make(...args);
+      launchFolders.getStore()?.push(String(folder));
+      return folder;
+    }) as typeof make;
+  }
+  try {
+    return await launchFolders.run(made, attempt);
+  } catch (err) {
+    // rmdir refuses a folder that holds anything.
+    for (const folder of made) await fsp.rmdir(folder).catch(() => undefined);
+    throw err;
+  } finally {
+    if (--tidying === 0 && plainMkdtemp) fsp.mkdtemp = plainMkdtemp;
+  }
+}
+
 /**
  * One launch attempt, bounded twice: Playwright's own launch timeout, and a watchdog a little
  * later in case the launch hangs where Playwright's timeout does not reach (a full test run once
@@ -1123,7 +1156,7 @@ export interface LaunchHooks {
  * fired is closed so it does not linger.
  */
 async function launchWithin(launch: (options: LaunchOptions) => Promise<Browser>, options: LaunchOptions, ms: number): Promise<Browser> {
-  const attempt = launch({ ...options, timeout: ms });
+  const attempt = tidyLaunch(() => launch({ ...options, timeout: ms }));
   let timer: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
   const watchdog = new Promise<never>((_, reject) => {
