@@ -38,6 +38,11 @@ export declare function forgetLooks(ctx: CheckContext, file: string, what: {
 } | "all" | "plans", sure: boolean): Promise<string>;
 /** A result as an agent gets it: what decides, once. Everything else is in the file it names. */
 export declare function compactRewind(r: CheckOutcome): Record<string, unknown>;
+/**
+ * The first look that agrees, when most looks do. The one that did not agree counts already as one against, and
+ * two more against settle it: a real difference costs two looks.
+ */
+export declare function outvoted<T>(again: () => Promise<T>, agrees: (x: T) => boolean): Promise<T | undefined>;
 /** Approved locks of the page the component is on, and those it is not certain about. */
 export declare function locksFor(ctx: CheckContext, url: string): Promise<{
     sure: string[];

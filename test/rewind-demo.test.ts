@@ -116,7 +116,7 @@ describe("the inventory", { concurrency: false }, () => {
   test("negative control: right at 1280, search field cut off at 800", async () => {
     const r = await edited("narrow.html", (s) => s.replace("  #shop { border-color", PATCH).replace("</style>", "  @media (max-width: 900px) { #inventory { overflow: hidden } #search { width: 1100px } }\n</style>"));
     assert.equal(r.verdict, "fail");
-    assert.ok(problems(r).length > 0 && problems(r).every((p) => p.endsWith("@800")), problems(r).join());
+    assert.ok(problems(r).length > 0 && problems(r).every((p) => p.endsWith("@800")), JSON.stringify(r.problems));
     assert.match(r.problems.map((p) => p.detail).join(" "), /cut off|input#search/);
   });
 

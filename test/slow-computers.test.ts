@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
 import sharp from "sharp";
+import { outvoted } from "../src/rewind/run.js";
 import { launchBrowser, screenshotForCapture } from "../src/capture.js";
 import type { RawImage } from "../src/compare.js";
 import { alike } from "../src/lab/preview.js";
@@ -99,4 +100,17 @@ test("the scrollbar of macOS is known in a design, and a card with grey lines is
   };
   assert.equal(pageScrollbar(picture(true)), 15);
   assert.equal(pageScrollbar(picture(false)), undefined);
+});
+
+test("a look that is drawn otherwise is outvoted by most of the others, and never by fewer", async () => {
+  const vote = async (looks: string) => {
+    let n = 0;
+    const x = await outvoted(async () => ({ n, same: looks[n++] === "y" }), (l) => l.same);
+    return [x?.n, n];
+  };
+  assert.deepEqual(await vote("yy"), [0, 2]);
+  assert.deepEqual(await vote("nyyy"), [1, 4]);
+  assert.deepEqual(await vote("ynyy"), [0, 4]);
+  assert.deepEqual(await vote("nn"), [undefined, 2]);
+  assert.deepEqual(await vote("yynn".slice(1)), [undefined, 3]);
 });

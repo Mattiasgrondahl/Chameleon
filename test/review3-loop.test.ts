@@ -29,7 +29,8 @@ before(async () => {
       res.end("<!doctype html><p>poll</p><script>setInterval(() => fetch('/ping').catch(() => {}), 300)</script>");
     } else if (path === "/ping") {
       res.writeHead(200, { "content-type": "text/plain" });
-      res.end("ok");
+      // Longer than the page waits before it asks again, so there is a request under way at every moment.
+      setTimeout(() => res.end("ok"), 700);
     } else {
       res.writeHead(200, { "content-type": "text/html" });
       res.end("<!doctype html><h1>ok</h1>");

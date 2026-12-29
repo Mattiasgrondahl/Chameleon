@@ -609,15 +609,32 @@ function drawnOtherwise(pictures: readonly View[], is: Shot): boolean | undefine
   }
   return count ? count <= FLICKER : undefined;
 }
-/** The same look taken twice more when only a few pixels differ from what is expected. Two that agree with it outvote one. */
+/**
+ * The first look that agrees, when most looks do. The one that did not agree counts already as one against, and
+ * two more against settle it: a real difference costs two looks.
+ */
+export async function outvoted<T>(again: () => Promise<T>, agrees: (x: T) => boolean): Promise<T | undefined> {
+  let good: T | undefined;
+  for (let [agreed, bad] = [0, 1]; bad < 3; ) {
+    const x = await again();
+    if (!agrees(x)) bad++;
+    else {
+      good ??= x;
+      if (++agreed > bad) return good;
+    }
+  }
+  return undefined;
+}
+/** The same look taken again when only a few pixels differ from what is expected: at most five in all, and most of them have to agree with it. */
 async function steady(is: Shot, pictures: readonly View[], alike: (s: Shot) => boolean, again: () => Promise<Shot>): Promise<Shot> {
   // Only the drawing may differ. A text, a value or a style that is another one is the page's doing,
   // and so is a dot in another colour.
   if (!drawnOtherwise(pictures, is) || trouble([is]) || !alike(is)) return is;
-  const more = [await again(), await again()];
-  return more.every((s) => !trouble([s]) && s.lost.length === is.lost.length && s.behaviour?.verdict === is.behaviour?.verdict && s.further.length === is.further.length && drawnOtherwise(pictures, s) === undefined && alike(s)) ? { ...more[0], voted: true } : is;
+  const agrees = (s: Shot): boolean => !trouble([s]) && s.lost.length === is.lost.length && s.behaviour?.verdict === is.behaviour?.verdict && s.further.length === is.further.length && drawnOtherwise(pictures, s) === undefined && alike(s);
+  const good = await outvoted(again, agrees);
+  return good ? { ...good, voted: true } : is;
 }
-const VOTED = "The browser drew a control a little differently in one opening. Two more openings agreed with the rest, so they counted.";
+const VOTED = "The browser drew a control a little differently in one opening. Most of the openings agreed with the rest, so they counted.";
 const viewsOf = (s: Shot, more: readonly Rect[]): View[] => [{ picture: s.image, skip: [...more, ...s.ignore] }, ...s.further.map((f) => ({ picture: f.image, skip: f.seen.ignore }))];
 
 /** Reasons nothing can be said about a width: a state that was not reached, a page not fully drawn. */
