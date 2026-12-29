@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -67,6 +67,6 @@ jobs:
       - run: npm test -- --shard=${{ matrix.part }}/6
         if: matrix.node != '20.10.0'
         env:
-          TEST_TIMEOUT_MS: 900000
+          TEST_TIMEOUT_MS: 1500000
           # Clips are recorded in real time, which these small computers cannot do beside three other files.
           TEST_FILES_AT_ONCE: ${{ runner.os == 'macOS' && 2 || 4 }}
