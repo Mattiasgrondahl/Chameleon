@@ -262,6 +262,8 @@ async function quiet(s: CaptureSession, skip: readonly string[], ms = 2_500): Pr
     }
     return true;
   };
+  // What starts on scrolling starts with a frame, and on a slow computer that can come after three pictures.
+  await s.page.evaluate(`Promise.race([new Promise((ok) => { let n = 3; const f = () => (n-- ? requestAnimationFrame(f) : ok()); f(); }), new Promise((ok) => setTimeout(ok, 1000))])`).catch(() => undefined);
   let last: Buffer | undefined;
   for (let alike = 0; alike < 2 && Date.now() < until; ) {
     const now = await s.page.screenshot({ type: "jpeg", quality: 60, timeout: 5_000 }).catch(() => undefined);
