@@ -58,6 +58,8 @@ function checkPlaywrightVersion() {
     }
     return { name: "Playwright version", ok: true, detail: `playwright ${installed}` };
 }
+/** A browser that starts for the first time on a slow or busy computer can need well over 10 s. */
+const BROWSER_WAIT_MS = 30_000;
 async function checkBrowser(timeoutMs) {
     const name = "Browser";
     let timer;
@@ -149,7 +151,7 @@ export async function runDoctor(opts = {}) {
         checkDist(),
         checkPlaywrightVersion(),
         await checkBaseDir(baseDir),
-        await checkBrowser(opts.browserTimeoutMs ?? 10_000),
+        await checkBrowser(opts.browserTimeoutMs ?? BROWSER_WAIT_MS),
     ];
     return { ok: checks.every((c) => c.ok), checks };
 }

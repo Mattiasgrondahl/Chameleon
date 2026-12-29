@@ -1,6 +1,6 @@
 {
   "name": "design-inspector",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Design-to-code checker for coding agents: compare a design image or Figma export with your running page and get element-level suggested fixes (exact where read from the page, rough guesses where read off the image) for spacing, colour, type and position.",
   "type": "module",
   "license": "MIT",

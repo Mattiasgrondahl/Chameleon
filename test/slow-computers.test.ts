@@ -1,0 +1,62 @@
+// Computers without a graphics card, and macOS: found by the first tests on GitHub's own machines.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import sharp from "sharp";
+import { screenshotForCapture } from "../src/capture.js";
+import type { RawImage } from "../src/compare.js";
+import { alike } from "../src/lab/preview.js";
+
+const picture = (change: (data: Buffer) => void = () => {}, width = 200, height = 100): RawImage => {
+  const data = Buffer.alloc(width * height * 4, 200);
+  change(data);
+  return { data, width, height } as RawImage;
+};
+
+test("a hair's difference in a few pixels is the same picture, and nothing more is", () => {
+  const few = (n: number, by: number) => picture((d) => { for (let i = 0; i < n; i++) d[i * 4 * 7] += by; });
+  assert.ok(alike(picture(), picture()));
+  assert.ok(alike(picture(), few(4, 5)), "4 of 20,000 pixels by 5 of 255");
+  assert.ok(!alike(picture(), few(5, 5)), "more pixels than that");
+  assert.ok(!alike(picture(), few(1, 9)), "one pixel that is really another colour");
+  assert.ok(!alike(picture(), picture(undefined, 100, 200)), "another shape with as many pixels");
+});
+
+const EMPTY = "page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot";
+const tall = (height: number, message = EMPTY) => {
+  const clips: number[] = [];
+  return {
+    clips,
+    page: {
+      screenshot: async (o?: { clip?: { width: number; height: number; y: number } }) => {
+        if (!o?.clip) throw new Error(message);
+        clips.push(o.clip.y);
+        return sharp({ create: { width: o.clip.width, height: o.clip.height, channels: 3, background: o.clip.y ? "#00ff00" : "#ff0000" } }).png().toBuffer();
+      },
+      isClosed: () => false,
+      waitForTimeout: async () => {},
+    } as Parameters<typeof screenshotForCapture>[0],
+    size: { width: 40, height },
+  };
+};
+
+test("a page too tall to be drawn at once is taken in parts where the browser refuses the whole", async () => {
+  const t = tall(20_000);
+  const warnings: string[] = [];
+  const png = await screenshotForCapture(t.page, true, warnings, t.size);
+  const meta = await sharp(png).metadata();
+  assert.deepEqual([meta.width, meta.height], [40, 20_000]);
+  assert.deepEqual(t.clips, [0, 8_000, 16_000]);
+  const at = async (top: number) => (await sharp(png).extract({ left: 5, top, width: 1, height: 1 }).removeAlpha().raw().toBuffer()).toString("hex");
+  assert.deepEqual([await at(7_999), await at(8_000), await at(19_999)], ["ff0000", "00ff00", "00ff00"]);
+  assert.deepEqual(warnings, [], "the picture is whole, so there is nothing to warn about");
+});
+
+test("the same refusal on a page of ordinary height, and any other error, still fails", async () => {
+  const small = tall(900);
+  const warnings: string[] = [];
+  await assert.rejects(screenshotForCapture(small.page, true, warnings, small.size), /Unable to capture/);
+  assert.equal(warnings.length, 1);
+  const other = tall(20_000, "page.screenshot: Target closed");
+  await assert.rejects(screenshotForCapture(other.page, true, [], other.size), /Target closed/);
+  assert.deepEqual([...small.clips, ...other.clips], []);
+});

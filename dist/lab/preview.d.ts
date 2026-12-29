@@ -29,6 +29,11 @@ export declare function noWorse(today: string, now: string): boolean;
 export declare function preview(ctx: CheckContext, s: Spec): Promise<FrontResult>;
 /** The selectors that name more than one element of the page as it opens, each with how many. */
 export declare function severalOf(e: Experiment, at: Conditions, selectors: readonly string[]): Promise<Map<string, number>>;
+/**
+ * The same picture to a person. Without a graphics card the browser draws round corners a hair differently
+ * each time: a few dozen pixels by up to 5 of 255. That tells no two changes apart.
+ */
+export declare function alike(a: RawImage, b: RawImage): boolean;
 /** `seen`: known from the pictures, not from sizes and places. */
 interface Harm {
     selector: string;

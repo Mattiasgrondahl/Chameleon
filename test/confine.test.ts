@@ -7,7 +7,8 @@ import { after, test } from "node:test";
 import { rm } from "node:fs/promises";
 import { confinePath, confineUrl } from "../src/confine.js";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "di-confine-")));
+// The long name: a Windows account can have a short one (RUNNER~1) in its temporary folder.
+const root = realpathSync.native(mkdtempSync(join(tmpdir(), "di-confine-")));
 const base = join(root, "project");
 const outside = join(root, "outside");
 mkdirSync(join(base, "sub"), { recursive: true });
@@ -79,8 +80,9 @@ test("file://host refused, localhost and empty host ok", () => {
   assert.throws(() => confineUrl("file://evil.example/share/a.png", { baseDir: base }), /host "evil.example"/);
   const ok = pathToFileURL(join(base, "a.png")).href;
   assert.equal(confineUrl(ok, { baseDir: base }), ok);
-  const local = confineUrl(`file://localhost/${join(base, "a.png").replace(/\\/g, "/")}`, { baseDir: base });
+  const local = confineUrl(ok.replace("file:///", "file://localhost/"), { baseDir: base });
   assert.match(local, /^file:\/\/\/.*a\.png$/);
+  assert.equal(local, ok);
 });
 
 test("file URL keeps query and hash, outside file URL refused", () => {

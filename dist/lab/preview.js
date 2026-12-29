@@ -217,6 +217,8 @@ class Bench {
     failed = new Map();
     /** A selector of a change as written, to the one the snapshot has for the same element. */
     named = new Map();
+    /** Every picture seen under a condition that is not like one seen before. */
+    known = new Map();
     notes = new Set();
     /** Pictures by condition, then by candidate ("" is the page as it is now). */
     pictures = new Map();
@@ -228,6 +230,15 @@ class Bench {
         this.all = all;
         this.spare = spare;
         this.many = many;
+    }
+    /** One name for every picture under this condition that nobody could tell from another. */
+    lookOf(label, image) {
+        const known = this.known.get(label) ?? [];
+        this.known.set(label, known);
+        let n = known.findIndex((k) => alike(k, image));
+        if (n < 0)
+            n = known.push(image) - 1;
+        return `${label}|${n}`;
     }
     /**
      * The page without a change a second time: what differs now is not the doing of any change. Undefined
@@ -343,13 +354,13 @@ class Bench {
                     else if (a.before !== a.after)
                         one.wins = true;
                 });
-                t.looks.set(label, print(is.image));
+                t.looks.set(label, this.lookOf(label, is.image));
                 await this.keep(c.name, label, is);
                 // A page that changes by itself seems to answer to any change.
                 if (!t.took && differ(was, is)) {
                     const set = is.applied.some((a) => a.before !== a.after);
                     const own = set ? undefined : await this.again(label, at);
-                    t.took = own ? !differ(was, own) : set;
+                    t.took = own ? !differ(was, own, alike) : set;
                 }
                 if (i === 0) {
                     t.reach = await this.reach(was, is, at, sent(this.part, c.css));
@@ -467,8 +478,23 @@ class Bench {
     }
 }
 const print = (i) => sha256(i.data);
+/**
+ * The same picture to a person. Without a graphics card the browser draws round corners a hair differently
+ * each time: a few dozen pixels by up to 5 of 255. That tells no two changes apart.
+ */
+export function alike(a, b) {
+    if (a.width !== b.width || a.height !== b.height)
+        return false;
+    let left = Math.floor(a.width * a.height * 0.0002);
+    for (let i = 0; i < a.data.length; i += 4) {
+        const off = Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2]));
+        if (off > 8 || (off > 0 && left-- <= 0))
+            return false;
+    }
+    return true;
+}
 /** Anything at all that is not the same in two looks. */
-const differ = (a, b) => print(a.image) !== print(b.image) || a.elements.length !== b.elements.length || a.elements.some((x, k) => edgeError(boxIn(x), boxIn(b.elements[k])) > 0.05);
+const differ = (a, b, same = (x, y) => print(x) === print(y)) => !same(a.image, b.image) || a.elements.length !== b.elements.length || a.elements.some((x, k) => edgeError(boxIn(x), boxIn(b.elements[k])) > 0.05);
 /** A sentence without its numbers: what kind of thing happened. */
 const kindOf = (said) => said.replace(/[\d.]+/g, "");
 const LESS = " Without the change it is less: ";

@@ -291,6 +291,9 @@ export async function runTrials(o, start) {
             if (!better && geometric && before.diffPixels - after.diffPixels > Math.max(2 * noise, 20)) {
                 [trial.unit, trial.errorBefore, trial.errorAfter, better] = ["changed-pixels", before.diffPixels, after.diffPixels, true];
             }
+            // A flat colour on a pattern gets a few edge pixels right by chance. That explains nothing.
+            if (better && item.change.every((c) => /color$|^opacity$/.test(c.property)) && !winsWhereItPaints(plan, page, shot, selectors, o.masks))
+                better = false;
             const failed = () => trial.guards.find((g) => g.verdict !== "pass");
             if (!better) {
                 trial.verdict = "no-improvement";
@@ -576,6 +579,19 @@ function changedPixels(a, b, over = CHANGED) {
         }
     }
     return n;
+}
+/** The least part of the wrong pixels in its own box that a colour has to put right. */
+const LEAST_WIN = 0.01;
+function winsWhereItPaints(design, page, trial, selectors, masks) {
+    const [was, is] = [covered(page.image, masks), covered(trial.image, masks)];
+    let [before, after] = [0, 0];
+    for (const e of page.elements.filter((x) => selectors.includes(x.selector))) {
+        const area = e.box.width * e.box.height;
+        before += (regionChange(design, was, e.box) ?? 0) * area;
+        after += (regionChange(design, is, e.box) ?? 0) * area;
+    }
+    // Nothing to win inside: what it changes lies outside its box, or is too faint to count here.
+    return before === 0 || before - after > LEAST_WIN * before || before === after;
 }
 function sameLayout(a, b) {
     return a.length === b.length && a.every((e, i) => e.selector === b[i].selector && edgeError(e.box, b[i].box) <= 1);

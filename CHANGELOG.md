@@ -1,10 +1,11 @@
 # Changelog
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.2.0] - unreleased
+## [0.2.1] - 2026-12-29
+- **Fixed on computers without a graphics card**, where round corners are drawn a hair differently each time: `preview` took that for a real difference between two changes, and the debugger could call a flat colour on a pattern supported. Corner radius estimates can still be a pixel or so further off there. **Fixed for slow computers and macOS:** `doctor` and `check_setup` give a browser 30 s to start, up from 10 s, and a very tall page is taken in parts where the browser refuses it as a whole.
 
+## [0.2.0] - 2026-12-27
 First release meant for use with a coding agent. The quality figures below are from synthetic pages; see the README for what to expect.
-
 ### Added
 - **Videos** (`design-inspector video`, `/design-inspector:video`, MCP `run_check` with `video`): reads a video file, GIF or folder of frames on your computer. It finds scenes, cuts, fades and flashes, follows a thing frame by frame and names the closest easing curve with code to write, measures camera movement and effects, and compares your recording with a reference until it fits. With a transcript it picks out steps, values and mistakes, answers questions about them, and writes a skill draft that only you can put in use. It also tells turns, growing and shrinking, to and fro, and what is only partly in view, takes a frame without the effect as clean (`--plate`), and says "not known" with a reason when it cannot see something: that is common on small, blurred or grainy movements without a `--box`. It cannot listen, and it fetches nothing. The results of the last test round on compressed clips, wrong answers included, are in docs/VIDEO.md. Recordings of a browser tab, which hold no frames while nothing changes, are read with the right times. A spinner that turns in place is told as such, and a file without a usable frame table or with a codec the browser lacks says what to do. Try `npm run example:video`.
 - **One front door.** `design-inspector check` and `/design-inspector:check` take a page, one or two images, a part, a saved check or your own words, and pick the check that fits. New: `demo` (a sample that shows itself), `stress` (the smallest mix of width, state and content that breaks a part), `why` (what contains and what affects a finding), `preview` (what a CSS change fixes and breaks), `history` (when a check first failed), `speed` (did an interaction get slower), `library` (approved parts and how to reuse them), `help "<wish>"`, `allow`, and recipes with `--save`. Everything is on one page: docs/COMMANDS.md. Every older command, option, tool and exit code works as before.
@@ -52,7 +53,6 @@ First release meant for use with a coding agent. The quality figures below are f
 - A capture that hangs (a browser that never starts, a renderer that stops responding) fails after a deadline instead of stalling, and the browser's leftover processes are killed. On a very busy computer a new page whose process dies while it starts is asked for again. A web font that never loads no longer hangs the capture: fonts get at most 5 s, then the fallback font is used, with a warning naming the font.
 - Bad input exits with code 2 and a clear message: unknown options (with a "did you mean" hint), invalid values, missing page files, unreadable images, unsupported URLs, unreachable pages. An option that does nothing with a command is refused instead of ignored, and a missing page is named by the path that was typed.
 - A missing `node_modules` (a plugin install has none) gives "run npm ci" instead of a stack trace, and `doctor` still runs. `npm test` runs at most 4 files at once with a 5 minute timeout per test.
-
 ## [0.1.0] - unreleased
 ### Added
 - Reference import (PNG, JPEG, WebP), Playwright capture, pixel comparison with masks and regions, HTML and JSON reports, `inspect` and `compare` commands.

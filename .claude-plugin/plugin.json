@@ -1,7 +1,7 @@
 {
   "name": "design-inspector",
   "displayName": "Design Inspector",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Design-to-code checker: compare a design image (Figma export, mockup, screenshot) with your running page and get element-level suggested fixes (some values exact, many rough guesses) for spacing, colour, type, radius and position, then verify each fix. Runs locally, no account.",
   "author": {
     "name": "Design Inspector contributors"

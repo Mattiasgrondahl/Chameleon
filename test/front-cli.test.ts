@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -36,7 +36,8 @@ const contextOf = (dir: string): CheckContext => ({ baseDir: dir, outDir: join(d
 
 /** An own small project: a page with a menu, not one of the samples. */
 async function project(html = PAGE, part: Record<string, unknown> = PART): Promise<{ dir: string; ctx: CheckContext }> {
-  const dir = await mkdtemp(join(tmpdir(), "di-front-"));
+  // The real path: on macOS the temporary folder is reached through a link.
+  const dir = await realpath(await mkdtemp(join(tmpdir(), "di-front-")));
   dirs.push(dir);
   await writeFile(join(dir, "page.html"), html);
   await mkdir(join(dir, "design-checks"));

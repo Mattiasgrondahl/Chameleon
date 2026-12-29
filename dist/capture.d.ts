@@ -303,7 +303,10 @@ export declare function askedAgain(page: ShotPage, wait?: number): ShotPage;
  * The page's screenshot. A page larger than Chromium can draw at once (MAX_SHOT_SIDE) is taken
  * again in parts, which are joined. An image over the pixel limit is refused later anyway.
  */
-export declare function screenshotForCapture(page: ShotPage, fullPage: boolean, warnings: string[]): Promise<Buffer>;
+export declare function screenshotForCapture(page: ShotPage, fullPage: boolean, warnings: string[], known?: {
+    width: number;
+    height: number;
+}): Promise<Buffer>;
 /** Close the shared browser now (tests, shutdown). Waits for a launch still in progress. */
 export declare function closeSharedBrowser(): Promise<void>;
 /**

@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # fix/** is where a change is tried on every system before it goes to main.
+    branches: [main, "fix/**"]
   pull_request:
 
 permissions:
@@ -11,19 +12,27 @@ permissions:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         # 20.10.0 is the minimum in package.json engines; keep the two in sync.
         node: ["20.10.0", 20, 22]
+        # The whole suite takes longer than one job may, so each job runs a sixth of the files.
+        part: [1, 2, 3, 4, 5, 6]
         # Windows and macOS run only the newest Node to keep the matrix small.
         exclude:
           - { os: windows-latest, node: "20.10.0" }
           - { os: windows-latest, node: 20 }
           - { os: macos-latest, node: "20.10.0" }
           - { os: macos-latest, node: 20 }
+          # The minimum version runs no tests, so once is enough.
+          - { node: "20.10.0", part: 2 }
+          - { node: "20.10.0", part: 3 }
+          - { node: "20.10.0", part: 4 }
+          - { node: "20.10.0", part: 5 }
+          - { node: "20.10.0", part: 6 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,5 +64,5 @@ jobs:
       - name: the minimum Node can start the browser
         if: matrix.node == '20.10.0'
         run: node dist/cli.js doctor
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.part }}/6
         if: matrix.node != '20.10.0'

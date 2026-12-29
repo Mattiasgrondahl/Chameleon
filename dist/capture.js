@@ -1943,13 +1943,15 @@ async function captureLoaded(browser, page, url, options, state) {
     if (replaced())
         throw new Error("The page opened another document.");
     const scale = options.deviceScaleFactor ?? 1;
+    let known = page.viewportSize() ?? undefined;
     if (fullPage) {
         const [w, h] = (await page.evaluate("[document.documentElement, document.body].reduce(([w, h], e) => (e ? [Math.max(w, e.scrollWidth), Math.max(h, e.scrollHeight)] : [w, h]), [0, 0])"));
+        known = { width: Math.max(w, known?.width ?? 0), height: Math.max(h, known?.height ?? 0) };
         assertScaledFits(w, h, scale);
         if (w * h > MAX_IMAGE_PIXELS)
             throw new InputError(`The page is ${w}x${h} px, more than the ${MAX_IMAGE_PIXELS / 1e6} million pixels that can be compared. Leave out fullPage, or open a shorter page.`);
     }
-    const screenshot = options.shot === false ? Buffer.alloc(0) : await screenshotForCapture(askedAgain(page), fullPage, warnings);
+    const screenshot = options.shot === false ? Buffer.alloc(0) : await screenshotForCapture(askedAgain(page), fullPage, warnings, scale === 1 ? known : undefined);
     const snapshot = options.dom === false ? { elements: [], truncated: false } : await domSnapshot(page, { viewportOnly: !fullPage, layout: options.layout });
     const overflowX = options.layout ? await pageOverflow(page) : undefined;
     if (snapshot.zoomed) {
@@ -2178,6 +2180,7 @@ function pngSize(png) {
         return undefined;
     return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
 }
+const emptyShot = (error) => /^(?:page\.screenshot: )?Protocol error \(Page\.captureScreenshot\): Unable to capture screenshot$/.test(error instanceof Error ? error.message.split(/\r?\n/, 1)[0] : "");
 /** Chromium reports an empty image through this specific DevTools failure.
  * Keep both attempts inside capturePage's existing deadline, on the same page. */
 async function takeShot(page, fullPage, warnings, clip) {
@@ -2186,9 +2189,7 @@ async function takeShot(page, fullPage, warnings, clip) {
         return await shot();
     }
     catch (error) {
-        const message = error instanceof Error ? error.message.split(/\r?\n/, 1)[0] : "";
-        if (!/^(?:page\.screenshot: )?Protocol error \(Page\.captureScreenshot\): Unable to capture screenshot$/.test(message) ||
-            page.isClosed())
+        if (!emptyShot(error) || page.isClosed())
             throw error;
         // Give the compositor time to produce another frame. Never replay navigation.
         await page.waitForTimeout(50);
@@ -2202,11 +2203,21 @@ async function takeShot(page, fullPage, warnings, clip) {
  * The page's screenshot. A page larger than Chromium can draw at once (MAX_SHOT_SIDE) is taken
  * again in parts, which are joined. An image over the pixel limit is refused later anyway.
  */
-export async function screenshotForCapture(page, fullPage, warnings) {
-    const whole = await takeShot(page, fullPage, warnings);
-    const size = pngSize(whole);
-    if (!size || Math.max(size.width, size.height) <= MAX_SHOT_SIDE || size.width * size.height > MAX_IMAGE_PIXELS)
+export async function screenshotForCapture(page, fullPage, warnings, known) {
+    // Some systems (macOS) refuse a picture over the limit instead of repeating its start: then the known size is used.
+    const parted = !!known && Math.max(known.width, known.height) > MAX_SHOT_SIDE;
+    const said = [];
+    const whole = await takeShot(page, fullPage, said).catch((error) => {
+        if (!parted || !emptyShot(error) || page.isClosed())
+            throw error;
+        said.length = 0;
+        return undefined;
+    }).finally(() => warnings.push(...said));
+    const size = whole ? pngSize(whole) : known;
+    if (whole && (!size || Math.max(size.width, size.height) <= MAX_SHOT_SIDE || size.width * size.height > MAX_IMAGE_PIXELS))
         return whole;
+    if (!size)
+        throw new Error("Chromium returned no screenshot.");
     const parts = [];
     for (let y = 0; y < size.height; y += SHOT_PART) {
         for (let x = 0; x < size.width; x += SHOT_PART) {

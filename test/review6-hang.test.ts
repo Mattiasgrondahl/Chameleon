@@ -170,15 +170,16 @@ test("a browser in which no page opens is replaced, and the page is captured aft
   let asked = 0;
   old.newContext = async (o) => {
     const context = await open(o);
-    context.newPage = () => (asked++, never());
+    context.newPage = () => {
+      // The waits are for the broken browser only: a real page may take longer.
+      if (++asked === 2) setOpenWaitsForTest(undefined);
+      return never();
+    };
     return context;
   };
   setOpenWaitsForTest([50, 50]);
   try {
-    // The waits are for the broken browser only: a real page may take longer.
-    const taken = capturePage(options);
-    setTimeout(() => setOpenWaitsForTest(undefined), 60);
-    assert.ok((await taken).screenshot.length > 0);
+    assert.ok((await capturePage(options)).screenshot.length > 0);
   } finally {
     setOpenWaitsForTest(undefined);
   }
