@@ -123,6 +123,20 @@ test("a real padding change against a WebP q75 reference is still found", async 
   assert.ok(!r.warnings.some((w) => /cannot reproduce/.test(w)), JSON.stringify(r.warnings));
 });
 
+// WebP compresses each part by how the whole picture looks, so one large change alters the rest.
+test("a large change does not make the rest of a WebP reference unreadable", async (t) => {
+  if (!available) return t.skip("no browser");
+  const css = (p: number) => `.c{margin:40px;width:400px;border:1px solid #d1d5db;border-radius:12px;padding:${p}px}h3{margin:0 0 8px}p{margin:0}`;
+  const body = `<div class="c"><h3>Title</h3><p>Some body text.</p></div><p style="margin:40px">Prices include the ferry and one bag.</p>`;
+  const design = await capturePage({ url: await page(css(40), body), width: 900, height: 700, dom: false });
+  const ref = await loadImage(await sharp(design.screenshot).webp({ quality: 75 }).toBuffer());
+  for (const p of [12, 20, 56]) {
+    const cur = await capturePage({ url: await page(css(p), body), width: 900, height: 700 });
+    const r = await compareImages(ref, await loadImage(cur.screenshot), { elements: cur.elements });
+    assert.ok(important(r).some((f) => f.property === "padding" && f.element === "div.c" && /top ≈ 40px, left ≈ 40px/.test(f.expected)), `${p}: ${show(r.findings)}`);
+  }
+});
+
 // #2 / #5: an exact 1px offset of the whole page gave medium/high "straight edge" findings and a
 // medium/high "N% of pixels differ" summary.
 const darkCss =

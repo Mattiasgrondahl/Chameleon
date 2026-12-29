@@ -121,7 +121,9 @@ export function textRender(ctx, el, box) {
     const d = (offs[offs.length - 1] - offs[0]) / (offs.length - 1);
     if (offs.some((o, k) => Math.abs(o - (offs[0] + k * d)) > 1.5))
         return { lineDelta: 0, lines: bands.length, inkRatio, widthRatio, heightDelta, sameLetters };
-    return { lineDelta: Math.round(d), lines: bands.length, inkRatio, widthRatio, heightDelta, sameLetters };
+    // Lines that sit closer together do not make the text taller: that is another font.
+    const closer = Math.round(d) < 0 && heightDelta > 0;
+    return { lineDelta: closer ? 0 : Math.round(d), lines: bands.length, inkRatio, widthRatio, heightDelta, sameLetters };
 }
 /**
  * Do two pieces of text hold the same letters? How much ink each column holds is compared after both
@@ -240,7 +242,8 @@ function looksLikeWeight(tr, text = "") {
     if (tr.lineDelta !== 0 || Math.abs(tr.heightDelta) > 1)
         return false;
     // Letters of another height that lie only partly on each other are another font.
-    if (tr.heightDelta !== 0 && tr.sameLetters < 0.65)
+    // Of several lines the one that fits worst counts, so the limit is lower there.
+    if (tr.heightDelta !== 0 && tr.sameLetters < (tr.lines > 1 ? 0.6 : 0.65))
         return false;
     // Many fonts draw every digit equally wide, bold or not.
     if (/^[\d\s.,:%/+-]+$/.test(text) && Math.abs(tr.widthRatio - 1) < 0.02 && tr.heightDelta === 0 && tr.sameLetters >= 0.75)

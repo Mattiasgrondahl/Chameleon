@@ -563,7 +563,8 @@ const LOSS_EXACT_SHARE = 0.6;
  * unchanged block a level or two off. So the blocks that end up exactly equal must outnumber
  * those left with a faint residue. With neither kind (only real changes) it is true.
  */
-function lossReproduced(reference: RawImage, current: RawImage, degraded: Buffer): boolean {
+function lossReproduced(reference: RawImage, current: RawImage, degraded: Buffer): { ok: boolean; clear: Rect[] } {
+  const clear: Rect[] = [];
   const w = Math.min(reference.width, current.width);
   const h = Math.min(reference.height, current.height);
   let faint = 0;
@@ -587,9 +588,10 @@ function lossReproduced(reference: RawImage, current: RawImage, degraded: Buffer
       if (raw === 0) continue;
       if (deg === 0) exact++;
       else if (deg / n <= LOSS_NOISE_MEAN) faint++;
+      else clear.push({ x: bx, y: by, width: LOSS_BLOCK, height: LOSS_BLOCK });
     }
   }
-  return exact + faint === 0 || exact >= LOSS_EXACT_SHARE * (exact + faint);
+  return { ok: exact + faint === 0 || exact >= LOSS_EXACT_SHARE * (exact + faint), clear };
 }
 
 /** True when two lossy images were saved with the same settings, so equal pixels stayed equal. */
@@ -625,24 +627,43 @@ export async function matchLoss(source: RawImage, clean: RawImage, masks: Rect[]
     pixels = { data: Buffer.alloc(w * h * 4), width: w, height: h };
     copyRows(clean, pixels);
   }
-  for (const m of masks) {
+  const fromSource = (m: Rect, to: Buffer): void => {
     // The same rounding as applyMasks.
     const x0 = Math.max(0, Math.floor(m.x));
     const x1 = Math.min(w, Math.ceil(m.x + m.width));
     const y1 = Math.min(h, Math.ceil(m.y + m.height));
-    if (x1 <= x0) continue;
+    if (x1 <= x0) return;
     for (let y = Math.max(0, Math.floor(m.y)); y < y1; y++) {
-      source.data.copy(pixels.data, (y * w + x0) * 4, (y * source.width + x0) * 4, (y * source.width + x1) * 4);
+      source.data.copy(to, (y * w + x0) * 4, (y * source.width + x0) * 4, (y * source.width + x1) * 4);
     }
-  }
+  };
+  for (const m of masks) fromSource(m, pixels.data);
   const fit = source.webp ? await fitWebpQuality(pixels.data, w, h, source.webp) : undefined;
-  const out = fit
+  let out = fit
     ? await decodeRgba(fit.encoded)
     : await degradeLike(pixels.data, w, h, source.lossy ?? { chroma: "4:2:0" }, source.quality, source.quantTable, source.progressive);
-  const exact =
+  const first = fit && lossReproduced(source, pixels, out);
+  let exact =
     source.format === "webp"
-      ? fit !== undefined && lossReproduced(source, pixels, out)
+      ? first?.ok === true
       : source.quantFitError !== undefined && source.quantFitError <= QUANT_FIT_TOLERANCE;
+  if (source.webp && first && !first.ok && first.clear.length) {
+    // WebP compresses each part by how the whole picture looks, so one large change alters all the rest.
+    // With the source's own pixels where the page clearly changed, the rest compresses as it did there.
+    const like = Buffer.from(pixels.data);
+    for (const r of first.clear) fromSource(r, like);
+    const again = await fitWebpQuality(like, w, h, source.webp);
+    const rest = again && (await decodeRgba(again.encoded));
+    if (rest && lossReproduced(source, pixels, rest).ok) {
+      // What changed is still compared as the page shows it.
+      for (const r of first.clear) {
+        const [x1, y1] = [Math.min(w, r.x + r.width), Math.min(h, r.y + r.height)];
+        for (let y = r.y; y < y1; y++) out.copy(rest, (y * w + r.x) * 4, (y * w + r.x) * 4, (y * w + x1) * 4);
+      }
+      out = rest;
+      exact = true;
+    }
+  }
   if (!cropped) return { data: out, exact };
   const full = { ...clean, data: Buffer.from(clean.data) };
   copyRows({ data: out, width: w, height: h }, full);

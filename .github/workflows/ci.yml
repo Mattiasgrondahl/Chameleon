@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         # 20.10.0 is the minimum in package.json engines; keep the two in sync.
         node: ["20.10.0", 20, 22]
         # The whole suite takes longer than one job may, so each job runs a sixth of the files.

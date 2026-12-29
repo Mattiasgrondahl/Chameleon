@@ -111,7 +111,9 @@ export function textRender(
   }
   const d = (offs[offs.length - 1] - offs[0]) / (offs.length - 1);
   if (offs.some((o, k) => Math.abs(o - (offs[0] + k * d)) > 1.5)) return { lineDelta: 0, lines: bands.length, inkRatio, widthRatio, heightDelta, sameLetters };
-  return { lineDelta: Math.round(d), lines: bands.length, inkRatio, widthRatio, heightDelta, sameLetters };
+  // Lines that sit closer together do not make the text taller: that is another font.
+  const closer = Math.round(d) < 0 && heightDelta > 0;
+  return { lineDelta: closer ? 0 : Math.round(d), lines: bands.length, inkRatio, widthRatio, heightDelta, sameLetters };
 }
 
 /**
@@ -213,10 +215,11 @@ const SAME_LETTERS = 0.42;
  * bolder (narrower when lighter). Other words can do that too: see sameLetters.
  */
 const WEIGHT_INK_RATIO = 1.2;
-function looksLikeWeight(tr: { inkRatio: number; widthRatio: number; heightDelta: number; lineDelta: number; sameLetters: number }, text = ""): boolean {
+function looksLikeWeight(tr: { lines: number; inkRatio: number; widthRatio: number; heightDelta: number; lineDelta: number; sameLetters: number }, text = ""): boolean {
   if (tr.lineDelta !== 0 || Math.abs(tr.heightDelta) > 1) return false;
   // Letters of another height that lie only partly on each other are another font.
-  if (tr.heightDelta !== 0 && tr.sameLetters < 0.65) return false;
+  // Of several lines the one that fits worst counts, so the limit is lower there.
+  if (tr.heightDelta !== 0 && tr.sameLetters < (tr.lines > 1 ? 0.6 : 0.65)) return false;
   // Many fonts draw every digit equally wide, bold or not.
   if (/^[\d\s.,:%/+-]+$/.test(text) && Math.abs(tr.widthRatio - 1) < 0.02 && tr.heightDelta === 0 && tr.sameLetters >= 0.75) return tr.inkRatio >= 1.3 || tr.inkRatio <= 1 / 1.3;
   if (tr.widthRatio < 0.85 || tr.widthRatio > 1.18 || Math.abs(tr.widthRatio - 1) < 0.02) return false;
