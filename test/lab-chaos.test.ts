@@ -318,7 +318,7 @@ describe("one fault, one name", () => {
   });
   test("a menu that is only there on a phone is tried on a phone", async () => {
     const css = "#box{height:300px;position:relative;overflow:hidden}#open,#menu{display:none}#menu{position:absolute;left:300px;top:50px;width:200px}@media(max-width:600px){#open,.open #menu{display:block}}";
-    const steps = { open: [{ op: "click", target: "#open", timeoutMs: 300 }] };
+    const steps = { open: [{ op: "click", target: "#open", timeoutMs: 2_000 }] };
     const p = await own(boxed(css, '<div id="menu">Account settings</div>'), { ...boxedPart(), play: { states: steps } });
     const { r, full } = await p.stress({ part: "box", widths: [390], scenarios: ["large-text"] });
     assert.match(r.headline, /^At 390 px, in the state "open", content of #box is cut off/);

@@ -181,7 +181,7 @@ const PAGES: Record<string, { css?: string; html: string; click: string; least: 
 test("the clock stops when a person can see the result at rest", opts, async () => {
   const browser = await launchBrowser();
   try {
-    for (const [name, p] of Object.entries(PAGES)) {
+    for (const [name, p] of Object.entries(PAGES)) for (let turn = 1; ; turn++) {
       const page = await browser.newPage({ viewport: { width: 700, height: 500 } });
       await page.setContent(`<!doctype html><meta charset="utf-8"><style>${LOOK}${p.css ?? ""}</style><main><button id="go">Go</button>${p.html}</main><script>
 const $ = (id) => document.getElementById(id), wait = (ms, f) => setTimeout(f, ms);
@@ -190,13 +190,16 @@ $("go").onclick = () => { ${p.click} };</script>`);
       const timing = { trigger: { op: "click" as const, target: "#go" }, ready: "#x", ...(p.gone ? { gone: p.gone } : {}) };
       assert.equal(await page.evaluate(clockFor(timing, p.least instanceof RegExp ? 1_000 : 8_000)), "ready", name);
       await page.click("#go");
-      const r = (await page.evaluate("globalThis[Symbol.for('design-inspector.clock')]()")) as { ms?: number; late?: string; flashes?: number };
+      const r = (await page.evaluate("globalThis[Symbol.for('design-inspector.clock')]()")) as { ms?: number; late?: string; flashes?: number; gapMs?: number };
+      // A browser that stood still for three frames starts an animation in the past. That turn says nothing.
+      if (typeof p.least === "number" && r.ms! < p.least && r.gapMs! > 50 && turn < 5) { await page.close(); continue; }
       if (p.least instanceof RegExp) assert.match(r.late ?? `it took ${r.ms} ms`, p.least, name);
       else assert.ok(r.ms! >= p.least, `${name}: ${JSON.stringify(r)}`);
       if (name.startsWith("it flashes")) assert.equal(r.flashes, 1);
       // Still being written for as long as the page is open, so this one has an upper end as well.
       if (name.startsWith("an answer")) assert.ok(r.ms! < 5_000, `${name}: ${r.ms}`);
       await page.close();
+      break;
     }
   } finally {
     await browser.close();

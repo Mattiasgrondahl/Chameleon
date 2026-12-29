@@ -336,7 +336,8 @@ describe("what a change does to everything else", () => {
   });
 
   test("what the page does by itself is not blamed on the change, nor taken for its effect", T, async () => {
-    const page = html("#board{width:200px;height:60px;background:#246}#ad{width:300px;height:80px}", '<div id="board"></div><div id="ad"></div>', "document.getElementById('ad').style.background='hsl('+Math.floor(Math.random()*360)+',90%,'+(20+Math.floor(Math.random()*60))+'%)'");
+    // Thirty stripes: one random colour is now and then nearly the same twice.
+    const page = html("#board{width:200px;height:60px;background:#246}#ad{width:300px;height:80px}", '<div id="board"></div><div id="ad"></div>', "document.getElementById('ad').style.background='linear-gradient(90deg,'+Array.from({length:30},(_,i)=>['#c22','#2a2','#22c','#cc2'][Math.floor(Math.random()*4)]+' '+i*10+'px '+(i+1)*10+'px')+')'");
     const ctx = await project(page, { version: 1, component: "board", url: "page.html", target: "#board", viewport: { width: 1000, height: 500 }, widths: [600], keep: ["#ad"] });
     const r = await run(ctx, { part: "board", tries: [[change("#board", "width", "300px")], [change("#board", "width", "200px")]] });
     const f = await fullOf(ctx);

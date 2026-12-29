@@ -1870,6 +1870,9 @@ async function captureIn(browser, url, options, holder) {
             if (attempt === MAX_ATTEMPTS) {
                 throw new Error(`${redactUrl(url.href)} keeps opening new documents by itself (a reload or a redirect), so it could not be captured. Pass a URL that stays on one page.`, { cause: err });
             }
+            // The old document is gone before the new one is there. On a slow computer all attempts would fall in between.
+            for (const until = Date.now() + Math.min(timeout, 10_000); !replaced() && !failed && Date.now() < until;)
+                await new Promise((r) => setTimeout(r, 25));
         }
     }
     if (streams.size)
