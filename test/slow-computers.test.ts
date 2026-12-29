@@ -66,9 +66,10 @@ test("the same refusal on a page of ordinary height, and any other error, still 
   assert.deepEqual([...small.clips, ...other.clips], []);
 });
 
-test("a browser that is not installed leaves no temporary folders behind", async () => {
+test("a browser that is not installed leaves no temporary folders behind", async (t) => {
   const make = fsp.mkdtemp;
   const made: string[] = [];
+  t.after(() => fsp.rm(other, { recursive: true, force: true }));
   const other = await make(join(tmpdir(), "playwright-artifacts-"));
   fsp.mkdtemp = (async (...a: Parameters<typeof make>) => { const d = await make(...a); made.push(String(d)); return d; }) as typeof make;
   try {
@@ -80,5 +81,4 @@ test("a browser that is not installed leaves no temporary folders behind", async
   assert.ok(made.length >= 2, "Playwright made its folders");
   assert.deepEqual(made.filter((d) => existsSync(d)), []);
   assert.ok(existsSync(other), "a folder of another program stays");
-  await fsp.rmdir(other);
 });
